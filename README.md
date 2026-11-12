@@ -23,9 +23,8 @@ Then open `http://localhost:8000/`. The appointment page is at `http://localhost
 ## Deploy to Vercel
 
 1. Push this repository to GitHub and import it into Vercel.
-2. In **Project Settings → Build and Deployment**, choose the **Other** framework preset. Clear any Django-specific build command or output directory override left from the previous setup.
-3. Use the repository root as the project root. No build command, environment variables, database, or backend are required.
-4. Deploy. Vercel serves `index.html` at `/`, `book/index.html` at `/book/`, and the contents of `static/` as static assets.
+2. The root `vercel.json` selects the **Other** framework preset and disables build/install commands. Keep the Vercel project root set to the repository root.
+3. Deploy. Vercel serves `index.html` at `/`, `book/index.html` at `/book/`, and the contents of `static/` as static assets. No environment variables, database, build step, or backend are required.
 
 If the existing Vercel project still reports Django settings or `DATABASE_URL`, it is using old project configuration or an old deployment. Remove the Django build overrides, redeploy from this repository state, and confirm the deployment's root directory points to the repository root.
 
