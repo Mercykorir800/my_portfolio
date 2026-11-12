@@ -1,48 +1,42 @@
-# My Hairdressing Portfolio
+# Mercy Jelimo Hair Portfolio
 
-A responsive hairdressing portfolio and appointment-request site built with Django, Bootstrap, HTML, CSS, and JavaScript.
+A responsive frontend-only hairdressing portfolio built with HTML, CSS, Bootstrap, and JavaScript. It is a static site: it does not use Django, a database, or a backend service.
 
 ## Project structure
 
-- `config/` — Django project settings and the main URL router.
-- `portfolio/` — reusable portfolio app, appointment model, form, views, and admin setup.
-- `templates/` — shared page layout and the home and booking pages.
-- `static/` — custom responsive styles and small browser-side enhancements.
+- `index.html` — homepage with the portfolio, services, gallery, testimonials, and contact details.
+- `book/index.html` — appointment request form.
+- `static/css/site.css` — responsive layout and styling.
+- `static/js/site.js` — appointment date validation, current year, and WhatsApp booking message.
+- `static/images/` — profile and other local images.
 
-## Run locally
+## Preview locally
 
-1. Create and activate a virtual environment.
-2. Install the project dependency: `python -m pip install -r requirements.txt`
-3. Create the database tables: `python manage.py migrate`
-4. Start the development server: `python manage.py runserver`
-5. Open `http://127.0.0.1:8000/` in your browser.
+Open the folder with VS Code's Live Server extension, or run a local static server from the project directory:
 
-To review appointment requests in Django admin, create an admin login with `python manage.py createsuperuser`, then visit `http://127.0.0.1:8000/admin/`.
+```bash
+python -m http.server 8000
+```
+
+Then open `http://localhost:8000/`. The appointment page is at `http://localhost:8000/book/`.
 
 ## Deploy to Vercel
 
-Vercel detects Django from `manage.py`, uses `config/wsgi.py` as the application entry point, and collects files from `STATIC_ROOT` for its CDN. No `api/index.py` shim or custom routing file is needed.
+1. Push this repository to GitHub and import it into Vercel.
+2. In **Project Settings → Build and Deployment**, choose the **Other** framework preset. Clear any Django-specific build command or output directory override left from the previous setup.
+3. Use the repository root as the project root. No build command, environment variables, database, or backend are required.
+4. Deploy. Vercel serves `index.html` at `/`, `book/index.html` at `/book/`, and the contents of `static/` as static assets.
 
-1. Push this repository to GitHub and import it as a project in Vercel.
-2. Create a persistent PostgreSQL database with a provider such as Neon or Supabase. SQLite is only for local development; Vercel's function filesystem is temporary and must not store appointment records.
-3. In the Vercel project settings, add these environment variables for **Production**, **Preview**, and **Development** as appropriate:
-   - `DJANGO_SECRET_KEY` — a private, randomly generated key. Generate one locally with `python -c "import secrets; print(secrets.token_urlsafe(50))"`.
-   - `DATABASE_URL` — the PostgreSQL connection URL from your database provider.
-   - `DJANGO_ALLOWED_HOSTS` — comma-separated hostnames, without `https://`, such as `your-project.vercel.app,www.example.com`. Vercel deployment hostnames are also added automatically.
-   - `DJANGO_CSRF_TRUSTED_ORIGINS` — comma-separated HTTPS origins, such as `https://your-project.vercel.app,https://www.example.com`.
-   - `DJANGO_DEBUG` — set to `False` outside local development.
-4. Deploy from the Vercel dashboard or install the current Vercel CLI and run `vercel` from the project directory.
-5. Apply database migrations after the environment variables are set. With the Vercel CLI installed, run `vercel env pull .env.local`, then `python manage.py migrate`. The settings load `.env.local` for local commands; that file is excluded from Git. Create your admin user with `python manage.py createsuperuser` using the same pulled database environment.
-6. Open the deployed site and submit a test appointment request. Check that it appears in `/admin/`.
+If the existing Vercel project still reports Django settings or `DATABASE_URL`, it is using old project configuration or an old deployment. Remove the Django build overrides, redeploy from this repository state, and confirm the deployment's root directory points to the repository root.
 
-Vercel builds also need the environment variables above because Django settings are loaded while static files are collected. Never commit database URLs, `.env.local`, or production secret keys.
+## Booking behavior
 
-## Before publishing
+The appointment form validates its required fields in the browser and opens WhatsApp with a pre-filled message. The visitor reviews and sends that message from WhatsApp. The form does **not** save or transmit appointment details on its own. This is intentional for the frontend-only version.
 
-- Update the stylist introduction and page titles in `templates/base.html` and `templates/portfolio/home.html` to reflect your brand story.
-- Add your real phone number, studio location, and Instagram profile in `templates/portfolio/home.html` and `templates/base.html`. The WhatsApp buttons currently open a pre-filled message without a specific recipient; update their `wa.me` URL with your international phone number.
-- Your profile photo is stored in `static/images/mercy-jelimo-profile.jpeg` and displayed in the About section. Replace it with a new image at the same path if you want to update it. Replace the Unsplash hairstyle inspiration photos in `portfolio/views.py` and the hero image in `templates/portfolio/home.html` with photos of your own work.
-- Replace the sample review cards in `portfolio/views.py` with genuine client feedback.
-- Set your actual contact details, database, and Vercel environment variables before deployment.
+To direct visitors to your WhatsApp directly, update `https://wa.me/?text=...` in `index.html` and the WhatsApp URL in `static/js/site.js` to include your country code and phone number without `+`, spaces, or punctuation, for example `https://wa.me/2547XXXXXXXX?text=...`.
 
-The Google Fonts, Bootstrap, and Unsplash images load from external CDNs and need an internet connection.
+## Before sharing the site
+
+- Replace the hairstyle inspiration images and sample testimonials with your own work and real client feedback.
+- Replace the placeholder location, phone number, and Instagram profile in `index.html`.
+- Add your WhatsApp number as described above if you want booking messages to open your chat directly.
