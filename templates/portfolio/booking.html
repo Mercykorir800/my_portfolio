@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Book an Appointment | Mercy Jelimo{% endblock %}
+
+{% block content %}
+<main class="booking-page section-pad">
+    <div class="container">
+        <div class="booking-wrap">
+            <div class="booking-intro">
+                <p class="eyebrow eyebrow-dark"><span></span> YOUR HAIR DAY STARTS HERE</p>
+                <h1 class="section-title">Let’s plan your<br><em>next look.</em></h1>
+                <p class="body-copy">Share a few details and I’ll get back to you to confirm your appointment. Your request is not confirmed until we connect.</p>
+                <div class="booking-promise"><i class="bi bi-heart"></i><span>Can’t wait to create something beautiful with you.</span></div>
+            </div>
+            <div class="booking-form-card">
+                <h2>Appointment request</h2>
+                <p class="form-subtitle">Fields marked with * are required.</p>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+                    {% endif %}
+                    <div class="row g-3">
+                        {% for field in form %}
+                            <div class="{% if field.name == 'message' %}col-12{% else %}col-md-6{% endif %}">
+                                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+                                {{ field }}
+                                {% for error in field.errors %}
+                                    <div class="field-error" role="alert">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <button class="btn btn-dark rounded-pill w-100 py-3 mt-4" type="submit">Send appointment request <i class="bi bi-arrow-right ms-2"></i></button>
+                    <p class="privacy-note mt-3 mb-0"><i class="bi bi-lock me-1"></i>Your details are only used to respond to your booking request.</p>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}
