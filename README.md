@@ -1,41 +1,107 @@
-# Mercy Jelimo Hair Portfolio
+# Glomora
 
-A responsive frontend-only hairdressing portfolio built with HTML, CSS, Bootstrap, and JavaScript. It is a static site: it does not use Django, a database, or a backend service.
+Glomora is a Django marketplace for discovering local beauty, hair, wellness, fashion and lifestyle professionals. It extends Mercy Jelimo's existing website rather than replacing its booking backend: Mercy's approved profile and hair-service catalogue remain available as the first provider on the platform.
 
-## Project structure
+The public experience includes service and professional directories, customer and professional accounts, appointments, favorites, product listings, an unpaid order-request checkout, reviews and a data-driven help assistant. New professional profiles require administrator approval before becoming public.
 
-- `index.html` — homepage with the portfolio, services, gallery, testimonials, and contact details.
-- `book/index.html` — appointment request form.
-- `static/css/site.css` — responsive layout and styling.
-- `static/js/site.js` — appointment date validation, current year, and WhatsApp booking message.
-- `static/images/` — profile and other local images.
+## Stack and routes
 
-## Preview locally
+- Django 6.1, SQLite for local development and PostgreSQL for production.
+- `/` marketplace home; `/services/`, `/professionals/` and `/shop/` directories.
+- `/accounts/register/` and `/accounts/login/` for customer and professional accounts.
+- `/dashboard/` redirects to the appropriate customer or professional dashboard.
+- `/admin/` is the staff-only marketplace dashboard, including provider approvals, appointments, categories, services, products, image gallery, reviews, FAQs and contact inquiries.
+- `/book/service/<id>/` requests an appointment for an individual service. `/book/` and `/manage-booking/` retain Mercy's earlier booking experience.
+- `/api/` contains booking, availability, catalogue and content endpoints; `/api/assistant/` answers from published platform data.
 
-Open the folder with VS Code's Live Server extension, or run a local static server from the project directory:
+Appointment dates and times use `Africa/Nairobi`. Booking availability is checked by the backend, and the PostgreSQL implementation serializes slot creation/rescheduling before checking conflicts and saving.
 
-```bash
-python -m http.server 8000
+## Local setup (Windows PowerShell)
+
+Use Python 3.15 or another supported Python version compatible with Django 6.1.
+
+```powershell
+py -3.15 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
 ```
 
-Then open `http://localhost:8000/`. The appointment page is at `http://localhost:8000/book/`.
+Open `http://127.0.0.1:8000/`. Admin is at `http://127.0.0.1:8000/admin/`.
 
-## Deploy to Vercel
+Local SQLite is suitable for development and functional checks, but does not provide PostgreSQL's row-level locking guarantee for simultaneous bookings. Do not rely on SQLite for production booking concurrency.
 
-1. Push this repository to GitHub and import it into Vercel.
-2. The root `vercel.json` selects the **Other** framework preset and disables build/install commands. Keep the Vercel project root set to the repository root.
-3. Deploy. Vercel serves `index.html` at `/`, `book/index.html` at `/book/`, and the contents of `static/` as static assets. No environment variables, database, build step, or backend are required.
+## First-time configuration
 
-If the existing Vercel project still reports Django settings or `DATABASE_URL`, it is using old project configuration or an old deployment. Remove the Django build overrides, redeploy from this repository state, and confirm the deployment's root directory points to the repository root.
+1. Sign in to `/admin/`. Review the seeded Glomora categories and Mercy's existing provider profile.
+2. Approve newly registered professional profiles in **Businesses and professionals**. New listings remain private until approved.
+3. Configure each service's actual price and estimated duration, then enable the corresponding `is_price_configured` and `is_duration_configured` flags. A service with placeholder values cannot be booked.
+4. Configure provider working hours and breaks. Add **Blocked periods** for holidays or unavailable time. Professionals can manage their own weekly hours and time-off blocks from their dashboard.
+5. Add real gallery and service photos through Admin. Seeded category cover images are generic category imagery; do not identify them as a provider's work. Gallery sample images are labelled as inspiration unless an administrator confirms they are genuine completed work.
+6. Configure a provider's actual phone, WhatsApp number and address on their profile. The public profile displays a map and directions only after a real address is supplied; the platform does not invent locations.
+7. Publish reviews only after moderation. Customer reviews submitted through the dashboard are tied to completed appointments and are unpublished until approved.
 
-## Booking behavior
+Professional accounts can manage their profiles, services, product listings, hours and time off; confirm or decline pending appointments. Staff can create appointments manually through Admin. Those appointments are provider-scoped and block the same time slots as online bookings.
 
-The appointment form validates its required fields in the browser and opens WhatsApp with a pre-filled message. The visitor reviews and sends that message from WhatsApp. The form does **not** save or transmit appointment details on its own. This is intentional for the frontend-only version.
+Customers can request appointments as guests or while signed in. To view linked appointment/order history and favorites, sign in before booking. A booking can also be found or managed with its reference and matching phone number at `/manage-booking/`.
 
-To direct visitors to your WhatsApp directly, update `https://wa.me/?text=...` in `index.html` and the WhatsApp URL in `static/js/site.js` to include your country code and phone number without `+`, spaces, or punctuation, for example `https://wa.me/2547XXXXXXXX?text=...`.
+## Orders and payment status
 
-## Before sharing the site
+The shop currently accepts **order requests only**. Checkout stores an unpaid order with `not_configured` payment status. It does not collect card details, take payment, mark orders paid or reduce product stock. A real payment gateway, webhook verification, refund handling and inventory reservation must be implemented before enabling paid purchases. This is intentionally explicit rather than showing a false payment-success state.
 
-- Replace the hairstyle inspiration images and sample testimonials with your own work and real client feedback.
-- Replace the placeholder location, phone number, and Instagram profile in `index.html`.
-- Add your WhatsApp number as described above if you want booking messages to open your chat directly.
+## Deployment
+
+Glomora needs a running Django app and PostgreSQL. `vercel.json` deploys that app on Vercel, and `render.yaml` deploys it on Render with a Postgres database. Do not publish the repository as a static site: accounts, bookings and orders need the Django server.
+
+`build.sh` installs dependencies, collects static files, and runs migrations when `DATABASE_URL` is set. Uploaded admin images are stored on the server disk. Vercel’s filesystem is temporary, so portfolio photos shipped in `static/images/` will load, but new admin uploads will not persist there. On Render, attach a persistent disk and set `MEDIA_ROOT` before relying on admin uploads.
+
+### Vercel
+
+1. Import the Git repository. Vercel detects `manage.py` and serves `config.wsgi.application`.
+2. Add a Postgres integration, or set `DATABASE_URL` to any PostgreSQL URL, including the external URL of the Render database.
+3. Set `DJANGO_DEBUG` to `false` and `DJANGO_SECRET_KEY` to a long random value. Mark both as available during the build so migrations can run.
+4. For a custom domain, add it to `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS` (include `https://`).
+5. Deploy. `.vercel.app` hosts are already allowed.
+
+### Render
+
+1. In the Render dashboard, create a new Blueprint and select this repository. `render.yaml` creates the web service and Postgres database in Frankfurt.
+2. Apply the blueprint. The generated `DJANGO_SECRET_KEY` and internal `DATABASE_URL` are set for you.
+3. After the first successful deploy, open the Shell and run `python manage.py createsuperuser`.
+4. The free web service sleeps when idle. A paid plan can move migrations to a pre-deploy command and can mount a disk at `/var/data` for uploads.
+
+Configure these environment variables with the hosting provider:
+
+| Variable | Purpose |
+| --- | --- |
+| `DJANGO_SECRET_KEY` | Private random production secret; never commit it. |
+| `DJANGO_DEBUG` | Set to `false` in production. |
+| `DJANGO_ALLOWED_HOSTS` | Comma-separated production hostnames. `.vercel.app` and `.onrender.com` are added automatically when debug is off. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Comma-separated origins, including `https://`, for custom domains. |
+| `DATABASE_URL` | PostgreSQL connection URL. Required outside debug mode. |
+| `DB_SSLMODE` | Defaults to `require` in production. |
+| `MEDIA_ROOT` | Persistent upload path, such as `/var/data/media`; attach durable storage. |
+| `BUSINESS_PHONE` | Mercy's legacy booking-page contact number, if configured. |
+| `BUSINESS_WHATSAPP_NUMBER` | Mercy's legacy booking-page WhatsApp number, country code and digits. |
+| `BUSINESS_ADDRESS` | Mercy's verified address for the legacy booking experience. Do not set until confirmed. |
+| `BUSINESS_MAPS_URL` | Mercy's verified Google Maps URL. |
+| `BUSINESS_INSTAGRAM_URL` | Mercy's actual profile URL. |
+| `CANCELLATION_NOTICE_HOURS` | Cancellation cutoff for the legacy Mercy booking flow; defaults to `24`. |
+| `RESCHEDULE_NOTICE_HOURS` | Rescheduling cutoff for the legacy Mercy booking flow; defaults to `24`. |
+
+After deployment, create the first staff account using `python manage.py createsuperuser`. Enforce HTTPS, keep staff credentials private, back up PostgreSQL and use durable media storage for uploads. Django serves uploaded media only in debug mode; configure the host, reverse proxy or object storage to serve `MEDIA_URL` in production.
+
+## Checks and tests
+
+```powershell
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test portfolio.tests
+node --check static/js/site.js
+node --check static/js/glomora-booking.js
+node --check static/js/glomora-assistant.js
+```
+
+Tests cover provider-scoped bookings, double-booking rejection, idempotent retries, cancellation/rescheduling, blocked dates, role registration and ownership, catalogue rendering and order requests remaining unpaid. The simultaneous-booking row-lock test is skipped on SQLite and should be run against PostgreSQL before launch.

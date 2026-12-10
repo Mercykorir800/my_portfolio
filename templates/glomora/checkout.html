@@ -1,0 +1,20 @@
+{% extends "glomora/base.html" %}
+{% load humanize %}
+{% block title %}Checkout | Glomora{% endblock %}
+{% block content %}
+<section class="page-hero compact-hero"><div class="container"><p class="eyebrow"><span></span> A QUICK CHECK-IN</p><h1>{% if order %}Request received{% else %}Your <em>checkout</em>{% endif %}</h1></div></section>
+<section class="section-block"><div class="container checkout-layout">
+    {% if order %}
+    <div class="checkout-confirmation"><div class="confirmation-icon"><i class="bi bi-check2"></i></div><h2>Your request is saved</h2><p>Reference <strong>{{ order.reference }}</strong>. No payment was taken and the order is not marked paid. Glomora's payment gateway is not connected yet.</p><a class="btn btn-outline-glomora rounded-pill" href="{% url 'shop' %}">Back to the shop</a></div>
+    {% elif cart_items %}
+    <form class="checkout-form" method="post">{% csrf_token %}<h2>Delivery details</h2><p>Share a contact number and delivery address for the seller to confirm. Checkout is currently a request only; no payment is taken.</p>
+        <label class="form-label" for="{{ form.phone.id_for_label }}">Contact phone</label>{{ form.phone }}{% if form.phone.errors %}<div class="field-error">{{ form.phone.errors|join:", " }}</div>{% endif %}
+        <label class="form-label mt-3" for="{{ form.delivery_address.id_for_label }}">Delivery address</label>{{ form.delivery_address }}{% if form.delivery_address.errors %}<div class="field-error">{{ form.delivery_address.errors|join:", " }}</div>{% endif %}
+        <button class="btn btn-glomora rounded-pill mt-4" type="submit">Submit order request</button>
+    </form>
+    <aside class="cart-summary"><h2>Order summary</h2>{% for item in cart_items %}<div class="summary-row"><span>{{ item.product.name }} × {{ item.quantity }}</span><strong>KSh {{ item.product.price|floatformat:0|intcomma }} each</strong></div>{% endfor %}<div class="summary-row total-row"><span>Total</span><strong>KSh {{ total|floatformat:0|intcomma }}</strong></div><p>Payment: not available yet. This order will remain unpaid.</p></aside>
+    {% else %}
+    <div class="empty-note">Your bag is empty. <a href="{% url 'shop' %}">Browse the shop</a>.</div>
+    {% endif %}
+</div></section>
+{% endblock %}

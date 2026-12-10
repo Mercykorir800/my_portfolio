@@ -1,0 +1,43 @@
+{% extends "admin/index.html" %}
+
+{% block content %}
+<div id="content-main">
+    <div class="module">
+        <table>
+            <caption>Appointments today · {{ today_date }}</caption>
+            <thead><tr><th>Time</th><th>Customer</th><th>Service</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for appointment in today_appointments %}
+                <tr>
+                    <td><a href="{% url 'admin:portfolio_appointment_change' appointment.pk %}">{{ appointment.starts_at|date:"H:i" }}</a></td>
+                    <td>{{ appointment.customer_name }}</td>
+                    <td>{{ appointment.service }}</td>
+                    <td>{{ appointment.get_status_display }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4">No appointments today.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="module">
+        <table>
+            <caption>Upcoming appointments</caption>
+            <thead><tr><th>Date &amp; time</th><th>Customer</th><th>Service</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for appointment in upcoming_appointments %}
+                <tr>
+                    <td><a href="{% url 'admin:portfolio_appointment_change' appointment.pk %}">{{ appointment.starts_at|date:"D, d M H:i" }}</a></td>
+                    <td>{{ appointment.customer_name }}</td>
+                    <td>{{ appointment.service }}</td>
+                    <td>{{ appointment.get_status_display }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4">No upcoming appointments.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{{ block.super }}
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "glomora/base.html" %}
+{% load static %}
+{% block title %}Book {{ service.name }} | Glomora{% endblock %}
+{% block content %}
+<section class="page-hero compact-hero"><div class="container"><p class="eyebrow"><span></span> YOUR NEXT FEEL-GOOD MOMENT</p><h1>Request an <em>appointment.</em></h1><p>Choose an available time with {{ service.business.name }}. The professional will confirm your request.</p></div></section>
+<section class="section-block"><div class="container booking-layout" id="bookingApp" data-service-id="{{ service.pk }}">
+    <div class="booking-service-card">
+        {% with photo=service.images.first %}<div class="booking-service-image" {% if photo.image %}style="background-image:url('{{ photo.image.url }}')"{% elif photo.image_url %}style="background-image:url('{{ photo.image_url }}')"{% endif %}></div>{% endwith %}
+        <p class="eyebrow"><span></span> {{ service.category.name }}</p><h2>{{ service.name }}</h2><p>{{ service.description|default:"Contact this professional to learn more about the service." }}</p>
+        <div class="detail-facts"><div><small>PRICE</small><strong>{% if service.is_price_configured %}{{ service.display_price }}{% else %}Contact provider{% endif %}</strong></div><div><small>DURATION</small><strong>{% if service.is_duration_configured %}{{ service.duration_minutes }} min{% else %}Ask provider{% endif %}</strong></div></div>
+        <p class="booking-provider"><strong>{{ service.business.name }}</strong>{% if service.business.address %}<br>{{ service.business.address }}{% else %}<br>Location to be confirmed by provider{% endif %}</p>
+        {% if service.business.phone %}<a class="text-link" href="tel:{{ service.business.phone }}">Call professional <i class="bi bi-telephone"></i></a>{% endif %}{% if service.business.whatsapp_link_number %}<a class="text-link ms-3" href="https://wa.me/{{ service.business.whatsapp_link_number }}?text=Hi%2C%20I%20am%20interested%20in%20{{ service.name|urlencode }}." target="_blank" rel="noopener noreferrer">WhatsApp <i class="bi bi-whatsapp"></i></a>{% endif %}
+        {% for image in service.images.all %}{% if image.is_inspiration %}<p class="photo-caption"><i class="bi bi-info-circle"></i> Sample image for inspiration, not a claim of the professional's completed work.</p>{% endif %}{% endfor %}
+    </div>
+    <div class="booking-form-card">
+        {% if service.bookable %}
+        <form id="marketBookingForm" novalidate>
+            {% csrf_token %}
+            <label class="form-label" for="booking-name">Your name *</label><input class="form-control mb-3" id="booking-name" name="name" autocomplete="name" maxlength="120" required>
+            <label class="form-label" for="booking-phone">Phone number *</label><input class="form-control mb-3" id="booking-phone" name="phone" type="tel" autocomplete="tel" maxlength="24" required>
+            <label class="form-label" for="booking-email">Email (optional)</label><input class="form-control mb-3" id="booking-email" name="email" type="email" autocomplete="email">
+            <label class="form-label" for="booking-date">Preferred date *</label><input class="form-control mb-3" id="booking-date" name="date" type="date" required>
+            <label class="form-label" for="booking-time">Available time *</label><select class="form-select mb-3" id="booking-time" name="time" required disabled><option value="">Choose a date first</option></select>
+            <label class="form-label" for="booking-notes">Anything you'd like the professional to know?</label><textarea class="form-control mb-3" id="booking-notes" name="notes" rows="3" maxlength="2000"></textarea>
+            <p class="booking-status" id="bookingStatus" aria-live="polite"></p>
+            <button class="btn btn-glomora rounded-pill w-100" type="submit">Request appointment</button>
+            {% if not user.is_authenticated %}<p class="form-help mt-3">Want to keep track of your appointments? <a href="{% url 'register' %}">Create an account</a> before booking.</p>{% endif %}
+        </form>
+        <div class="booking-confirmation" id="bookingConfirmation" hidden aria-live="polite"></div>
+        {% else %}
+        <div class="empty-note">This service is not ready for online booking. Please contact {{ service.business.name }} for pricing or availability.</div>
+        {% endif %}
+    </div>
+</div></section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/glomora-booking.js' %}" defer></script>{% endblock %}

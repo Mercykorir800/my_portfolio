@@ -1,0 +1,7 @@
+{% extends "glomora/base.html" %}
+{% block title %}Manage availability | Glomora{% endblock %}
+{% block content %}
+<section class="section-block account-section"><div class="account-card"><p class="eyebrow"><span></span> YOUR CALENDAR</p><h1>Set your <em>hours.</em></h1><p>Add or update one weekday at a time. Saving an existing weekday replaces its hours.</p>
+    <form method="post">{% csrf_token %}{% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="field-error">{{ field.errors|join:", " }}</div>{% endif %}</div>{% endfor %}<button class="btn btn-glomora rounded-pill" type="submit">Save hours</button><a class="btn btn-link" href="{% url 'professional-dashboard' %}">Back</a></form>
+</div></section>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "glomora/base.html" %}
+{% block title %}Sign in | Glomora{% endblock %}
+{% block content %}
+<section class="section-block account-section"><div class="account-card"><p class="eyebrow"><span></span> GOOD TO HAVE YOU BACK</p><h1>Welcome <em>back.</em></h1>
+<form method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+    {% if form.non_field_errors %}<div class="field-error mb-3">{{ form.non_field_errors|join:", " }}</div>{% endif %}
+    {% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="field-error">{{ field.errors|join:", " }}</div>{% endif %}</div>{% endfor %}
+    <button class="btn btn-glomora rounded-pill w-100" type="submit">Sign in</button>
+</form><p class="account-switch">New to Glomora? <a href="{% url 'register' %}">Create an account</a></p></div></section>
+{% endblock %}

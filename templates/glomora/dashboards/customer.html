@@ -1,0 +1,31 @@
+{% extends "glomora/base.html" %}
+{% load humanize %}
+{% load static %}
+{% block title %}Your Glomora dashboard{% endblock %}
+{% block content %}
+<section class="page-hero compact-hero"><div class="container"><p class="eyebrow"><span></span> YOUR GLOMORA SPACE</p><h1>Hello, <em>{{ user.first_name|default:user.username }}</em></h1><p>Keep up with appointments, orders and the services you love.</p></div></section>
+<section class="section-block"><div class="container dashboard-layout">
+    <div class="dashboard-main">
+        <div class="dashboard-panel"><div class="panel-heading"><div><p class="eyebrow"><span></span> YOUR APPOINTMENTS</p><h2>Plans on the calendar</h2></div><a class="btn btn-glomora btn-sm rounded-pill" href="{% url 'services-directory' %}">Find a service</a></div>
+            <div class="dashboard-list">{% for appointment in appointments %}<div class="dashboard-row appointment-row"><div><strong>{{ appointment.service.name }} · {{ appointment.business.name|default:"Professional" }}</strong><small>{{ appointment.starts_at|date:"D, M j, Y · g:i A" }} · {{ appointment.get_status_display }}</small><small>Reference {{ appointment.reference }} · KSh {{ appointment.price_at_booking|floatformat:0|intcomma }}</small></div>{% if appointment.business.address %}<span class="row-note">{{ appointment.business.address }}</span>{% endif %}
+                {% if appointment.status == "pending" or appointment.status == "confirmed" %}
+                <div class="appointment-manage-actions"><form method="post" action="{% url 'customer-appointment-action' appointment.pk 'cancel' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger rounded-pill" type="submit">Cancel</button></form>
+                    <form class="customer-reschedule-form" method="post" action="{% url 'customer-appointment-action' appointment.pk 'reschedule' %}" data-service-id="{{ appointment.service.pk }}">{% csrf_token %}<label class="visually-hidden" for="reschedule-date-{{ appointment.pk }}">New appointment date</label><input class="form-control" id="reschedule-date-{{ appointment.pk }}" name="date" type="date" required><label class="visually-hidden" for="reschedule-time-{{ appointment.pk }}">New appointment time</label><select class="form-select" id="reschedule-time-{{ appointment.pk }}" name="time" required disabled><option value="">Select a new date</option></select><button class="btn btn-sm btn-outline-glomora rounded-pill" type="submit">Request reschedule</button><small class="reschedule-status" aria-live="polite"></small></form>
+                </div>
+                {% endif %}
+            </div>{% empty %}<p>You don't have any appointments yet.</p>{% endfor %}</div>
+        </div>
+        {% for appointment in reviewable_appointments %}<div class="dashboard-panel"><div class="panel-heading"><div><p class="eyebrow"><span></span> SHARE YOUR EXPERIENCE</p><h2>Review {{ appointment.service.name }}</h2></div></div>
+            <form method="post" action="{% url 'submit-review' %}" class="dashboard-form">{% csrf_token %}<input type="hidden" name="appointment_reference" value="{{ appointment.reference }}"><label class="form-label" for="rating-{{ appointment.pk }}">Rating</label><select class="form-select" id="rating-{{ appointment.pk }}" name="rating" required><option value="5">5 — Loved it</option><option value="4">4 — Great</option><option value="3">3 — Good</option><option value="2">2 — Could be better</option><option value="1">1 — Not for me</option></select><label class="form-label mt-3" for="review-{{ appointment.pk }}">Your review</label><textarea class="form-control" id="review-{{ appointment.pk }}" name="quote" rows="3" required maxlength="2000"></textarea><button class="btn btn-outline-glomora rounded-pill mt-3" type="submit">Submit review</button></form>
+        </div>{% endfor %}
+        <div class="dashboard-panel"><div class="panel-heading"><div><p class="eyebrow"><span></span> YOUR SHOP ORDERS</p><h2>Order history</h2></div></div>
+            <div class="dashboard-list">{% for order in orders %}<div class="dashboard-row"><div><strong>{{ order.reference }} · KSh {{ order.total_price|floatformat:0|intcomma }}</strong><small>{{ order.created_at|date:"M j, Y" }} · {{ order.get_status_display }} · Payment {{ order.get_payment_status_display }}</small>{% for item in order.items.all %}<small>{{ item.product_name }} × {{ item.quantity }}</small>{% endfor %}</div></div>{% empty %}<p>No shop orders yet.</p>{% endfor %}</div>
+        </div>
+    </div>
+    <aside class="dashboard-side">
+        <div class="dashboard-panel"><div class="panel-heading"><div><p class="eyebrow"><span></span> SAVED FOR LATER</p><h2>Professionals</h2></div></div><div class="dashboard-list compact-list">{% for favorite in favorite_professionals %}<div class="dashboard-row"><a href="{% url 'professional-detail' favorite.business.slug %}">{{ favorite.business.name }}</a><form method="post" action="{% url 'toggle-favorite' 'professional' favorite.business.pk %}">{% csrf_token %}<button class="btn btn-link btn-sm text-danger" type="submit">Remove</button></form></div>{% empty %}<p>No saved professionals yet.</p>{% endfor %}</div></div>
+        <div class="dashboard-panel"><div class="panel-heading"><div><p class="eyebrow"><span></span> SAVED FOR LATER</p><h2>Services</h2></div></div><div class="dashboard-list compact-list">{% for favorite in favorite_services %}<div class="dashboard-row"><a href="{% url 'service-detail' favorite.service.pk %}">{{ favorite.service.name }}</a><form method="post" action="{% url 'toggle-favorite' 'service' favorite.service.pk %}">{% csrf_token %}<button class="btn btn-link btn-sm text-danger" type="submit">Remove</button></form></div>{% empty %}<p>No saved services yet.</p>{% endfor %}</div></div>
+    </aside>
+</div></section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/glomora-customer.js' %}" defer></script>{% endblock %}

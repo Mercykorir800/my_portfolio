@@ -1,0 +1,17 @@
+{% extends "glomora/base.html" %}
+{% block title %}{{ service.name }} | Glomora{% endblock %}
+{% block content %}
+<section class="section-block"><div class="container detail-grid">
+    <div class="detail-visual" {% with photo=service.images.first %}{% if photo.image %}style="background-image:url('{{ photo.image.url }}')"{% elif photo.image_url %}style="background-image:url('{{ photo.image_url }}')"{% endif %}{% endwith %}></div>
+    <div class="detail-copy"><p class="eyebrow"><span></span> {{ service.category.name }}</p><h1>{{ service.name }}</h1><p class="detail-provider">By <a href="{% url 'professional-detail' service.business.slug %}">{{ service.business.name }}</a></p>
+        <p>{{ service.description|default:"Contact the professional for more details about this service."|linebreaksbr }}</p>
+        <div class="detail-facts"><div><small>PRICE</small><strong>{% if service.is_price_configured %}{{ service.display_price }}{% else %}Contact for price{% endif %}</strong></div><div><small>ESTIMATED TIME</small><strong>{% if service.is_duration_configured %}{{ service.duration_minutes }} minutes{% else %}Ask provider{% endif %}</strong></div></div>
+        {% if service.bookable %}<a class="btn btn-glomora rounded-pill px-4" href="{% url 'platform-booking' service.pk %}">Request an appointment <i class="bi bi-arrow-right ms-2"></i></a>{% else %}<p class="availability-note">Booking details are being configured. Please contact {{ service.business.name }} for availability.</p>{% endif %}
+        <form class="mt-3" method="post" action="{% url 'toggle-favorite' 'service' service.pk %}">{% csrf_token %}<button class="btn btn-outline-glomora rounded-pill" type="submit"><i class="bi bi-heart"></i> Save service</button></form>
+        {% for image in service.images.all %}
+        {% if image.is_inspiration %}<p class="photo-caption"><i class="bi bi-info-circle"></i> Inspiration reference — not represented as the provider's completed work.</p>{% endif %}
+        {% endfor %}
+    </div>
+</div></section>
+{% if related_services %}<section class="section-block soft-section"><div class="container"><div class="section-heading"><div><p class="eyebrow"><span></span> MORE TO LOVE</p><h2>Explore more <em>services</em></h2></div></div><div class="row g-4">{% for item in related_services %}<div class="col-sm-6 col-lg-3"><article class="listing-card"><div class="listing-content"><small>{{ item.category.name }}</small><h3><a href="{% url 'service-detail' item.pk %}">{{ item.name }}</a></h3><p>{{ item.business.name }}</p>{% if item.is_price_configured %}{{ item.display_price }}{% endif %}</div></article></div>{% endfor %}</div></div></section>{% endif %}
+{% endblock %}

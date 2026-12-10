@@ -1,0 +1,6 @@
+{% extends "glomora/base.html" %}
+{% block title %}Contact Glomora{% endblock %}
+{% block content %}
+<section class="page-hero"><div class="container"><p class="eyebrow"><span></span> WE'RE HERE TO HELP</p><h1>Say <em>hello.</em></h1><p>Questions about Glomora? Send us a note and our team will follow up.</p></div></section>
+<section class="section-block"><div class="container contact-layout"><div><h2>Let's talk</h2><p>For appointment changes or service questions, contact the professional directly from their profile.</p><a class="text-link" href="{% url 'professionals' %}">Find a professional <i class="bi bi-arrow-right"></i></a></div><form class="contact-form" method="post">{% csrf_token %}{% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="field-error">{{ field.errors|join:", " }}</div>{% endif %}</div>{% endfor %}<button class="btn btn-glomora rounded-pill" type="submit">Send message</button></form></div></section>
+{% endblock %}

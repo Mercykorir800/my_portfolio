@@ -39,13 +39,15 @@
                 <div class="booking-intro">
                     <p class="eyebrow eyebrow-dark"><span></span> YOUR HAIR DAY STARTS HERE</p>
                     <h1 class="section-title">Let’s plan your<br><em>next look.</em></h1>
-                    <p class="body-copy">Share a few details and send your appointment request to me on WhatsApp. Your visit is not confirmed until we connect.</p>
+                    <p class="body-copy">Choose your style, see live availability, and request a time that works for you. Mercy will confirm your booking shortly.</p>
                     <div class="booking-promise"><i class="bi bi-heart"></i><span>Can’t wait to create something beautiful with you.</span></div>
+                    <a class="text-link" href="/manage-booking/">Already booked? Manage your appointment <i class="bi bi-arrow-right"></i></a>
+                    <a class="text-link business-whatsapp" href="#" hidden target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp"></i> Ask Mercy on WhatsApp</a>
                 </div>
                 <div class="booking-form-card">
-                    <h2>Appointment request</h2>
+                    <h2>Book your appointment</h2>
                     <p class="form-subtitle">Fields marked with * are required.</p>
-                    <form id="appointmentForm">
+                    <form id="appointmentForm" novalidate>
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label" for="fullName">Full name *</label>
@@ -57,35 +59,41 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label" for="hairstyle">Hairstyle *</label>
-                                <select class="form-select" id="hairstyle" name="hairstyle" required>
-                                    <option value="" selected disabled>Choose a style</option>
-                                    <option>Knotless Braids</option>
-                                    <option>Miracle Knots</option>
-                                    <option>Goddess Braids</option>
-                                    <option>Coco Twists</option>
-                                    <option>Cute Curls</option>
-                                    <option>Sasha Locs</option>
-                                    <option>Dreadlocks Retouch</option>
-                                    <option>Twist Retouch</option>
+                                <select class="form-select" id="hairstyle" name="service" required>
+                                    <option value="" selected disabled>Loading services…</option>
                                 </select>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label" for="appointmentDate">Preferred date *</label>
-                                <input class="form-control" id="appointmentDate" name="appointmentDate" type="date" required>
+                                <input class="form-control" id="appointmentDate" name="date" type="date" required>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label" for="appointmentTime">Preferred time *</label>
-                                <input class="form-control" id="appointmentTime" name="appointmentTime" type="time" required>
+                                <select class="form-select" id="appointmentTime" name="time" required disabled>
+                                    <option value="" selected>Select a style and date first</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="email">Email (optional)</label>
+                                <input class="form-control" id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email">
+                            </div>
+                            <div class="col-12 service-summary" id="serviceSummary" aria-live="polite">
+                                <p class="mb-0">Select a service to see its price and estimated duration.</p>
                             </div>
                             <div class="col-12">
-                                <label class="form-label" for="message">Additional message</label>
-                                <textarea class="form-control" id="message" name="message" placeholder="Anything you would like me to know?" rows="4"></textarea>
+                                <label class="form-label" for="message">Hair preferences or special instructions</label>
+                                <textarea class="form-control" id="message" name="notes" placeholder="Anything you would like Mercy to know?" rows="4" maxlength="2000"></textarea>
+                            </div>
+                            <div class="col-12" aria-hidden="true" hidden>
+                                <label for="website">Leave this field empty</label>
+                                <input id="website" name="website" tabindex="-1" autocomplete="off">
                             </div>
                         </div>
-                        <button class="btn btn-dark rounded-pill w-100 py-3 mt-4" type="submit">Continue to WhatsApp <i class="bi bi-whatsapp ms-2"></i></button>
-                        <p class="privacy-note mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>This frontend-only form does not store your details. WhatsApp opens so you can send your request.</p>
+                        <button class="btn btn-dark rounded-pill w-100 py-3 mt-4" type="submit">Request appointment <i class="bi bi-arrow-right ms-2"></i></button>
+                        <p class="privacy-note mt-3 mb-0"><i class="bi bi-lock me-1"></i>Your contact details are only used to manage this appointment.</p>
                         <p class="field-error mt-3 mb-0" id="formStatus" role="status" aria-live="polite"></p>
                     </form>
+                    <section class="booking-confirmation mt-4" id="bookingConfirmation" aria-live="polite" hidden></section>
                 </div>
             </div>
         </div>

@@ -1,0 +1,15 @@
+{% extends "glomora/base.html" %}
+{% load humanize %}
+{% block title %}The Glomora shop | Glomora{% endblock %}
+{% block content %}
+<section class="page-hero"><div class="container"><p class="eyebrow"><span></span> GOOD FINDS FROM LOCAL SELLERS</p><h1>The Glomora <em>shop</em></h1><p>Thoughtful products, tools and accessories from approved independent businesses.</p></div></section>
+<section class="section-block"><div class="container">
+<form class="filter-bar" method="get"><input class="form-control" type="search" name="q" value="{{ query }}" placeholder="Search products"><select class="form-select" name="category"><option value="">All categories</option>{% for category in categories %}<option value="{{ category.slug }}" {% if category.slug == selected_category %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select><button class="btn btn-glomora rounded-pill" type="submit">Search</button></form>
+<div class="row g-4 mt-2">{% for product in products %}<div class="col-sm-6 col-lg-3"><article class="listing-card product-card">
+    <div class="listing-photo" {% if product.image %}style="background-image:url('{{ product.image.url }}')"{% elif product.image_url %}style="background-image:url('{{ product.image_url }}')"{% endif %}></div>
+    <div class="listing-content"><small>{{ product.category.name }} · {{ product.business.name }}</small><h3>{{ product.name }}</h3><p>{{ product.description|default:"A find from one of our local sellers."|truncatewords:18 }}</p><div class="listing-meta"><strong>KSh {{ product.price|floatformat:0|intcomma }}</strong>{% if product.stock_quantity %}<span>{{ product.stock_quantity }} in stock</span>{% else %}<span>Out of stock</span>{% endif %}</div>
+        {% if product.stock_quantity %}<form method="post" action="{% url 'add-to-cart' product.pk %}" class="add-cart-form">{% csrf_token %}<label class="visually-hidden" for="quantity-{{ product.pk }}">Quantity</label><input id="quantity-{{ product.pk }}" class="form-control" type="number" name="quantity" value="1" min="1" max="20"><button class="btn btn-glomora rounded-pill" type="submit">Add to bag</button></form>{% endif %}
+    </div>
+</article></div>{% empty %}<div class="col-12"><div class="empty-note">No products listed yet. Local sellers will be adding their finds soon.</div></div>{% endfor %}</div>
+</div></section>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "glomora/base.html" %}
+{% load humanize %}
+{% block title %}Explore services | Glomora{% endblock %}
+{% block content %}
+<section class="page-hero"><div class="container"><p class="eyebrow"><span></span> FIND YOUR FEEL-GOOD</p><h1>Explore <em>services</em></h1><p>Discover thoughtful Kenyan beauty and wellness services from independent local professionals.</p></div></section>
+<section class="section-block"><div class="container">
+    <form class="filter-bar" method="get">
+        <div class="filter-group">
+            <div>
+                <span class="filter-label">Search</span>
+                <input class="form-control" type="search" name="q" value="{{ query }}" placeholder="Search styles, services or professionals" aria-label="Search">
+            </div>
+            <div>
+                <span class="filter-label">Category</span>
+                <select class="form-select" name="category" aria-label="Filter by category"><option value="">All categories</option>{% for category in categories %}<option value="{{ category.slug }}" {% if category.slug == selected_category %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select>
+            </div>
+            <div>
+                <span class="filter-label">Location</span>
+                <select class="form-select" name="location" aria-label="Filter by location"><option value="">All locations</option>{% for loc in locations %}<option value="{{ loc }}" {% if location == loc %}selected{% endif %}>{{ loc }}</option>{% endfor %}</select>
+            </div>
+            <div>
+                <span class="filter-label">Professional</span>
+                <select class="form-select" name="professional" aria-label="Filter by professional"><option value="">All professionals</option>{% for prof in professionals_list %}<option value="{{ prof }}" {% if professional == prof %}selected{% endif %}>{{ prof }}</option>{% endfor %}</select>
+            </div>
+            <div>
+                <span class="filter-label">Price range</span>
+                <select class="form-select" name="price_range" aria-label="Filter by price">
+                    <option value="" {% if not price_range %}selected{% endif %}>All prices</option>
+                    <option value="0-1500" {% if price_range == "0-1500" %}selected{% endif %}>KSh 0 – 1,500</option>
+                    <option value="1500-3000" {% if price_range == "1500-3000" %}selected{% endif %}>KSh 1,500 – 3,000</option>
+                    <option value="3000-5000" {% if price_range == "3000-5000" %}selected{% endif %}>KSh 3,000 – 5,000</option>
+                    <option value="5000+" {% if price_range == "5000+" %}selected{% endif %}>KSh 5,000+</option>
+                </select>
+            </div>
+            <div>
+                <span class="filter-label">Rating</span>
+                <select class="form-select" name="rating" aria-label="Filter by rating">
+                    <option value="">Any rating</option>
+                    <option value="5" {% if rating == "5" %}selected{% endif %}>★ 5 & up</option>
+                    <option value="4" {% if rating == "4" %}selected{% endif %}>★ 4 & up</option>
+                    <option value="3" {% if rating == "3" %}selected{% endif %}>★ 3 & up</option>
+                </select>
+            </div>
+            <button class="btn btn-glomora rounded-pill" type="submit">Apply filters</button>
+            {% if query or selected_category or location or professional or price_range or rating %}
+            <a href="{% url 'services-directory' %}" class="btn btn-outline-glomora rounded-pill ms-2">Clear</a>
+            {% endif %}
+        </div>
+    </form>
+    <div class="row g-4 mt-2">
+    {% for service in services %}
+        <div class="col-sm-6 col-lg-4"><article class="service-card">
+            {% with photo=service.images.first %}
+            <div class="service-photo">
+                {% if photo.image %}
+                <img src="{{ photo.image.url }}" alt="{{ photo.alt_text|default:service.name }}" loading="lazy">
+                {% elif photo.image_url %}
+                <img src="{{ photo.image_url }}" alt="{{ photo.alt_text|default:service.name }}" loading="lazy">
+                {% endif %}
+                <span class="service-badge">{{ service.category.name }}</span>
+                {% if service.is_price_configured %}
+                <span class="service-pricetag{% if service.pricing_type != 'fixed' %} range{% endif %}">{{ service.display_price }}</span>
+                {% endif %}
+            </div>
+            {% endwith %}
+            <div class="service-content">
+                <small>{{ service.category.name }}</small>
+                <h3><a href="{% url 'service-detail' service.pk %}">{{ service.name }}</a></h3>
+                <p>with {{ service.business.name }}</p>
+                <div class="service-meta">
+                    <span><i class="bi bi-cash-coin"></i> {{ service.display_price|default:"Price on request" }}</span>
+                    <span><i class="bi bi-clock"></i> {% if service.is_duration_configured %}{{ service.duration_minutes }} min{% else %}Time to be confirmed{% endif %}</span>
+                    <span><i class="bi bi-geo-alt"></i> {{ service.business.county|default:service.business.address|default:"Kenya" }}</span>
+                </div>
+                <div class="service-actions">
+                    <a href="{% url 'service-detail' service.pk %}" class="btn btn-outline-glomora rounded-pill">View Details</a>
+                    {% if service.bookable %}
+                    <a href="{% url 'platform-booking' service.pk %}" class="btn btn-glomora rounded-pill">Book Now</a>
+                    {% else %}
+                    <button class="btn btn-glomora rounded-pill" disabled>Contact Provider</button>
+                    {% endif %}
+                </div>
+            </div>
+        </article></div>
+    {% empty %}<div class="col-12"><div class="empty-note">No services match your filters yet. Try adjusting your search.</div></div>{% endfor %}
+    </div>
+</div></section>
+{% endblock %}

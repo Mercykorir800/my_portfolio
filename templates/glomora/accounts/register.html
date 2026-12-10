@@ -1,0 +1,30 @@
+{% extends "glomora/base.html" %}
+{% block title %}Create your account | Glomora{% endblock %}
+{% block content %}
+<section class="section-block account-section"><div class="account-card"><p class="eyebrow"><span></span> WELCOME TO GLOMORA</p><h1>Make a little <em>space.</em></h1><p>Create a customer account or join as a professional.</p>
+<form method="post">{% csrf_token %}
+    {% for field in form %}
+    <div class="mb-3" {% if field.name == "business_name" or field.name == "business_type" %}data-professional-field{% endif %}>
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+        {% if field.help_text %}<div class="form-help">{{ field.help_text|safe }}</div>{% endif %}
+        {% if field.errors %}<div class="field-error">{{ field.errors|join:", " }}</div>{% endif %}
+    </div>
+    {% endfor %}
+    {% if form.non_field_errors %}<div class="field-error mb-3">{{ form.non_field_errors|join:", " }}</div>{% endif %}
+    <button class="btn btn-glomora rounded-pill w-100" type="submit">Create account</button>
+</form><p class="account-switch">Already with us? <a href="{% url 'login' %}">Sign in</a></p></div></section>
+{% endblock %}
+{% block scripts %}<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const role = document.getElementById("id_role");
+    const fields = document.querySelectorAll("[data-professional-field]");
+    function updateProfessionalFields() {
+        const show = role && role.value === "professional";
+        fields.forEach(function (field) {
+            field.hidden = !show;
+            field.querySelectorAll("input,select").forEach(function (input) { input.required = show; });
+        });
+    }
+    if (role) { role.addEventListener("change", updateProfessionalFields); updateProfessionalFields(); }
+});
+</script>{% endblock %}

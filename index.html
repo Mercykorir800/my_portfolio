@@ -26,6 +26,7 @@
                     <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
                     <li class="nav-item"><a class="nav-link" href="#services">Services</a></li>
                     <li class="nav-item"><a class="nav-link" href="#gallery">Gallery</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#visit">Visit</a></li>
                     <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
                     <li class="nav-item"><a class="btn btn-lilac btn-sm rounded-pill px-4" href="/book/">Book a visit</a></li>
                 </ul>
@@ -94,7 +95,7 @@
                 <h2 class="section-title">A style for every <em>side of you.</em></h2>
                 <p class="body-copy mx-auto">A few favourites, all finished with care. Not sure what to choose? Tell me what you have in mind when you book.</p>
             </div>
-            <div class="row g-4 mt-2">
+            <div class="row g-4 mt-2" id="serviceCatalogue">
                 <div class="col-md-6 col-lg-4">
                     <article class="service-card">
                         <div class="service-image"><img src="https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&amp;fit=crop&amp;w=800&amp;q=85" alt="Knotless braids hairstyle inspiration" loading="lazy"><span class="service-number">01</span></div>
@@ -132,7 +133,7 @@
                     </article>
                 </div>
             </div>
-            <p class="service-footnote text-center mt-4">Also available: Sasha Locs, dreadlocks retouch &amp; twist retouch.</p>
+            <p class="service-footnote text-center mt-4" id="catalogueNote">Service prices and durations will appear once confirmed by Mercy.</p>
         </div>
     </section>
 
@@ -140,7 +141,7 @@
         <div class="container">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
                 <div><p class="eyebrow"><span></span> THE STYLE DIARY</p><h2 class="section-title text-white mb-0">A little hair <em>inspiration.</em></h2></div>
-                <p class="gallery-note mb-1">Tap a photo to view it full size.</p>
+                <p class="gallery-note mb-1">Inspiration photos — Mercy’s own portfolio will be added here.</p>
             </div>
             <div class="gallery-grid">
                 <a class="gallery-item gallery-item-1" href="https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&amp;fit=crop&amp;w=1600&amp;q=90" target="_blank" rel="noopener noreferrer" aria-label="View larger image: Protective hairstyle inspiration"><img src="https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&amp;fit=crop&amp;w=900&amp;q=85" alt="Protective hairstyle inspiration" loading="lazy"><span class="gallery-zoom"><i class="bi bi-arrows-angle-expand"></i></span></a>
@@ -152,7 +153,19 @@
             </div>
             <p class="image-note mt-3 mb-0">Portfolio image placeholders — replace these inspiration photos with your own work before publishing.</p>
         </div>
+        <div class="container mt-4">
+            <div class="gallery-filters" id="galleryFilters" aria-label="Filter portfolio images"></div>
+            <div class="gallery-grid managed-gallery" id="managedGallery"></div>
+            <p class="image-note mt-3 mb-0" id="managedGalleryStatus" role="status"></p>
+        </div>
     </section>
+
+    <dialog class="gallery-dialog" id="galleryDialog" aria-label="Hair portfolio image">
+        <button class="gallery-dialog-close" type="button" aria-label="Close image">&times;</button>
+        <img src="" alt="">
+        <p class="gallery-dialog-caption"></p>
+        <a class="btn btn-lilac rounded-pill" href="/book/">Book this style</a>
+    </dialog>
 
     <section class="section-pad testimonials-section" id="testimonials">
         <div class="container">
@@ -161,10 +174,31 @@
                 <h2 class="section-title">The best part is <em>how you feel.</em></h2>
                 <p class="body-copy mx-auto">Sample review cards for layout preview. Swap in real client feedback before launch.</p>
             </div>
-            <div class="row g-4 mt-2">
+            <div class="row g-4 mt-2" id="reviewCatalogue">
                 <div class="col-md-4"><figure class="testimonial-card h-100"><div class="stars" aria-label="5 out of 5 stars">★★★★★</div><blockquote>“I felt so comfortable throughout my appointment, and my braids came out even more beautiful than I imagined.”</blockquote><figcaption><strong>A happy client</strong><span>Knotless Braids · sample</span></figcaption></figure></div>
                 <div class="col-md-4"><figure class="testimonial-card h-100"><div class="stars" aria-label="5 out of 5 stars">★★★★★</div><blockquote>“Such a lovely experience from start to finish. My style still looks amazing weeks later!”</blockquote><figcaption><strong>A happy client</strong><span>Coco Twists · sample</span></figcaption></figure></div>
                 <div class="col-md-4"><figure class="testimonial-card h-100"><div class="stars" aria-label="5 out of 5 stars">★★★★★</div><blockquote>“You can tell how much care goes into every detail. I left feeling confident and beautiful.”</blockquote><figcaption><strong>A happy client</strong><span>Goddess Braids · sample</span></figcaption></figure></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="visit-section section-pad" id="visit">
+        <div class="container">
+            <div class="section-heading text-center">
+                <p class="eyebrow eyebrow-dark justify-content-center"><span></span> COME SAY HELLO</p>
+                <h2 class="section-title">Visit the <em>salon.</em></h2>
+                <p class="body-copy mx-auto">Salon location and opening hours will appear here once Mercy adds the details.</p>
+            </div>
+            <div class="visit-card">
+                <div class="visit-map" id="salonMap" aria-live="polite">
+                    <i class="bi bi-geo-alt"></i>
+                    <p>Map awaiting Mercy’s salon location.</p>
+                </div>
+                <div class="visit-details">
+                    <div><i class="bi bi-geo-alt"></i><span><small>LOCATION</small><strong id="salonAddress">Location to be confirmed</strong></span></div>
+                    <div><i class="bi bi-clock"></i><span><small>OPENING HOURS · AFRICA/NAIROBI</small><strong id="salonHours">Hours to be confirmed</strong></span></div>
+                    <div class="visit-actions" id="visitActions"></div>
+                </div>
             </div>
         </div>
     </section>
@@ -178,13 +212,13 @@
                     <p class="contact-description">Have a style in mind or a question before you book? I’d love to hear from you.</p>
                     <div class="d-flex flex-wrap gap-3">
                         <a class="btn btn-lilac rounded-pill px-4 py-3" href="/book/">Book an appointment <i class="bi bi-arrow-up-right ms-2"></i></a>
-                        <a class="btn btn-outline-light rounded-pill px-4 py-3" href="https://wa.me/?text=Hi%2C%20I%27d%20love%20to%20ask%20about%20booking%20a%20hair%20appointment." target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp me-2"></i>WhatsApp</a>
+                        <a class="btn btn-outline-light rounded-pill px-4 py-3 business-whatsapp" href="#" hidden target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp me-2"></i>WhatsApp</a>
                     </div>
                 </div>
                 <div class="contact-details">
-                    <div><i class="bi bi-geo-alt"></i><span><small>LOCATION</small><strong>Add your city / studio address</strong></span></div>
-                    <div><i class="bi bi-telephone"></i><span><small>PHONE</small><strong>Add your phone number</strong></span></div>
-                    <div><i class="bi bi-instagram"></i><span><small>INSTAGRAM</small><a href="https://instagram.com/" target="_blank" rel="noopener noreferrer">@yourhandle</a></span></div>
+                    <div><i class="bi bi-geo-alt"></i><span><small>LOCATION</small><strong id="contactAddress">Location to be confirmed</strong></span></div>
+                    <div><i class="bi bi-telephone"></i><span><small>PHONE</small><strong id="contactPhone">Contact details to be confirmed</strong></span></div>
+                    <div><i class="bi bi-instagram"></i><span><small>INSTAGRAM</small><a id="instagramContact" hidden target="_blank" rel="noopener noreferrer">Instagram</a><strong id="instagramPlaceholder">Profile to be configured</strong></span></div>
                 </div>
             </div>
         </div>
@@ -195,11 +229,36 @@
             <div class="row gy-4 align-items-start">
                 <div class="col-lg-5"><a class="brand-mark footer-brand" href="/">MERCY <span>JELIMO</span></a><p class="footer-copy mt-3 mb-0">Thoughtful styles. A little self-care. A lot of confidence.</p></div>
                 <div class="col-6 col-lg-3"><h2 class="footer-heading">Explore</h2><a class="footer-link" href="#about">About</a><a class="footer-link" href="#services">Services</a><a class="footer-link" href="#gallery">Gallery</a></div>
-                <div class="col-6 col-lg-4"><h2 class="footer-heading">Say hello</h2><a class="footer-link" href="https://wa.me/?text=Hi%2C%20I%27d%20love%20to%20book%20a%20hair%20appointment." target="_blank" rel="noopener noreferrer">WhatsApp</a><a class="footer-link" href="https://instagram.com/" target="_blank" rel="noopener noreferrer">Instagram</a><a class="footer-link" href="/book/">Book an appointment</a></div>
+                <div class="col-6 col-lg-4"><h2 class="footer-heading">Say hello</h2><a class="footer-link business-whatsapp" href="#" hidden target="_blank" rel="noopener noreferrer">WhatsApp</a><a class="footer-link" id="instagramLink" href="#" hidden target="_blank" rel="noopener noreferrer">Instagram</a><a class="footer-link" href="/book/">Book an appointment</a><a class="footer-link" href="/manage-booking/">Manage a booking</a></div>
             </div>
             <div class="footer-bottom mt-5 pt-4 d-flex flex-column flex-md-row justify-content-between gap-2"><span>&copy; <span data-current-year></span> Mercy Jelimo. All rights reserved.</span><span>Made with care, for your crown.</span></div>
         </div>
     </footer>
+
+    <aside class="hair-assistant" id="hairAssistant">
+        <button class="assistant-toggle" id="assistantToggle" type="button" aria-expanded="false" aria-controls="assistantPanel">
+            <i class="bi bi-chat-heart"></i> Ask Mercy’s Hair Assistant
+        </button>
+        <section class="assistant-panel" id="assistantPanel" hidden aria-label="Hair assistant chat">
+            <div class="assistant-heading"><strong>Ask Mercy’s Hair Assistant</strong><span>Here to help with your hair day</span></div>
+            <div class="assistant-messages" id="assistantMessages" aria-live="polite">
+                <p class="assistant-bubble">Hi lovely! Ask me about styles, booking, opening hours, or how to reach Mercy.</p>
+            </div>
+            <div class="assistant-quick">
+                <button type="button" data-assistant-question="What hairstyles are available?">Available styles</button>
+                <button type="button" data-assistant-question="How much does Knotless Braids cost?">Prices &amp; timing</button>
+                <button type="button" data-assistant-question="How can I book?">How to book</button>
+                <button type="button" data-assistant-question="Where is the salon and when are you open?">Location &amp; hours</button>
+            </div>
+            <div class="assistant-contact" id="assistantContact" hidden></div>
+            <form id="assistantForm">
+                <label class="visually-hidden" for="assistantInput">Ask a question</label>
+                <input id="assistantInput" type="text" placeholder="Ask a question…" autocomplete="off" required>
+                <button type="submit" aria-label="Send question"><i class="bi bi-arrow-up"></i></button>
+            </form>
+            <a class="assistant-book-link" href="/book/">Book an appointment <i class="bi bi-arrow-up-right"></i></a>
+        </section>
+    </aside>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/static/js/site.js"></script>
