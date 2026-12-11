@@ -59,12 +59,13 @@ Glomora needs a running Django app and PostgreSQL. `vercel.json` deploys that ap
 
 ### Vercel
 
-The error `unable to open database file` means the app fell back to SQLite. Vercel’s disk is read-only, so that file cannot be created. Add a Postgres database before the next deploy.
+Without Postgres, Vercel keeps the catalogue in a temporary database on `/tmp`. That lets the site open, and the database is rebuilt on a cold start. Orders, accounts, and M-Pesa results disappear when that instance goes away. Add Postgres before taking real payments.
 
-1. In the Vercel project, add Postgres (Neon or Vercel Postgres) or paste the external Render `DATABASE_URL`.
-2. Set `DJANGO_SECRET_KEY` to a long random value and `DJANGO_DEBUG` to `false`. Enable them for Production and for the build.
-3. Redeploy. The build runs migrations when `DATABASE_URL`, `POSTGRES_URL`, or `POSTGRES_URL_NON_POOLING` is present.
-4. `.vercel.app` hosts are allowed. For a custom domain, add it to `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS` (include `https://`).
+1. Redeploy from `main`. The previous production deployment is still the one that tries to open `/var/task/db.sqlite3`.
+2. In the Vercel project, add Postgres (Neon or Vercel Postgres) or paste the external Render `DATABASE_URL`.
+3. Set `DJANGO_SECRET_KEY` to a long random value and `DJANGO_DEBUG` to `false`. Enable them for Production and for the build.
+4. Redeploy again. Migrations run in the build when `DATABASE_URL`, `POSTGRES_URL`, or `POSTGRES_URL_NON_POOLING` is present.
+5. `.vercel.app` hosts are allowed. For a custom domain, add it to `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS` (include `https://`).
 
 ### Render
 

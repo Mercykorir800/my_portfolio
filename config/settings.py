@@ -23,8 +23,22 @@ def _load_local_env(path):
 
 _load_local_env(BASE_DIR / ".env")
 IS_VERCEL = os.environ.get("VERCEL") == "1"
+
+
+def _database_url():
+    for key in ("DATABASE_URL", "POSTGRES_URL_NON_POOLING", "POSTGRES_URL"):
+        value = os.environ.get(key, "").strip()
+        if value:
+            return value
+    return ""
+
+
+DATABASE_URL = _database_url()
 ON_PLATFORM = IS_VERCEL or os.environ.get("RENDER") == "true"
-DEBUG = os.environ.get("DJANGO_DEBUG", "false" if ON_PLATFORM else "true").lower() == "true"
+DEBUG = os.environ.get(
+    "DJANGO_DEBUG",
+    "false" if (ON_PLATFORM and DATABASE_URL) else "true",
+).lower() == "true"
 COLLECTING_STATIC = "collectstatic" in sys.argv
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "development-only-change-me")
 if not DEBUG and SECRET_KEY == "development-only-change-me":
@@ -110,12 +124,6 @@ TEMPLATES = [
 ]
 WSGI_APPLICATION = "config.wsgi.application"
 
-DATABASE_URL = ""
-for database_key in ("DATABASE_URL", "POSTGRES_URL_NON_POOLING", "POSTGRES_URL"):
-    candidate = os.environ.get(database_key, "").strip()
-    if candidate:
-        DATABASE_URL = candidate
-        break
 if DATABASE_URL:
     parsed_database = urlparse(DATABASE_URL)
     if parsed_database.scheme not in ("postgres", "postgresql"):
@@ -133,10 +141,19 @@ if DATABASE_URL:
             "CONN_HEALTH_CHECKS": True,
         }
     }
+elif IS_VERCEL and not COLLECTING_STATIC:
+    # /var/task is read-only. /tmp is the only place SQLite can be created.
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": "/tmp/glomora.sqlite3",
+            "OPTIONS": {"timeout": 20},
+        }
+    }
 elif (ON_PLATFORM or not DEBUG) and not COLLECTING_STATIC:
     raise ValueError(
         "Set DATABASE_URL to a PostgreSQL connection URL. "
-        "SQLite cannot be used on Vercel or Render."
+        "SQLite cannot be used on Render."
     )
 else:
     DATABASES = {
