@@ -106,23 +106,40 @@ class BookingApiTests(TestCase):
 
     def test_unverified_hair_services_do_not_show_mismatched_photos(self):
         unverified_names = {
-            "Sasha Locs",
             "Coco Twists",
             "Cute Curls",
             "Goddess Braids",
             "Miracle Knots",
             "Wash and Blow Dry",
             "Twist Retouch",
-            "Wig Installation",
             "Box Braids",
         }
         for name in unverified_names:
-            self.assertFalse(Service.objects.get(name=name).images.exists())
+            images = Service.objects.get(name=name).images.all()
+            self.assertFalse(any(image.image or image.image_url for image in images))
+
+    def test_customer_photo_mappings(self):
+        expected_images = {
+            "Sasha Locs": "/static/images/work/sasha-locs.jpeg",
+            "Wig Installation": "/static/images/work/wig-installation.jpeg",
+            "Eyelash Extensions": "/static/images/work/lash-installation.jpeg",
+            "Swedish Massage": "/static/images/work/massage.jpeg",
+            "Soft Glam": "/static/images/work/soft-glam.jpeg",
+            "Nail Art": "/static/images/work/nail-art.jpeg",
+            "Acrylic Nails": "/static/images/work/acrylic-nails.jpeg",
+            "Nail Extensions": "/static/images/work/nail-extensions.jpeg",
+        }
+        for name, image_url in expected_images.items():
+            service = Service.objects.get(name=name)
+            image = service.images.first()
+            self.assertEqual(image.image_url, image_url)
+            self.assertFalse(image.is_inspiration)
 
     def test_miracle_knots_and_havana_plus_have_videos(self):
         expected_videos = {
             "Miracle Knots": "/static/videos/miracle-knots.mp4",
             "Havana Plus": "/static/videos/havana-curls.mp4",
+            "Goddess Braids": "/static/videos/goddess-braids.mp4",
         }
         for name, video_url in expected_videos.items():
             self.assertEqual(Service.objects.get(name=name).images.first().video_url, video_url)
