@@ -22,8 +22,9 @@ def _load_local_env(path):
 
 
 _load_local_env(BASE_DIR / ".env")
-DEBUG = os.environ.get("DJANGO_DEBUG", "true").lower() == "true"
 IS_VERCEL = os.environ.get("VERCEL") == "1"
+ON_PLATFORM = IS_VERCEL or os.environ.get("RENDER") == "true"
+DEBUG = os.environ.get("DJANGO_DEBUG", "false" if ON_PLATFORM else "true").lower() == "true"
 COLLECTING_STATIC = "collectstatic" in sys.argv
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "development-only-change-me")
 if not DEBUG and SECRET_KEY == "development-only-change-me":
@@ -109,7 +110,12 @@ TEMPLATES = [
 ]
 WSGI_APPLICATION = "config.wsgi.application"
 
-DATABASE_URL = os.environ.get("DATABASE_URL", "")
+DATABASE_URL = ""
+for database_key in ("DATABASE_URL", "POSTGRES_URL_NON_POOLING", "POSTGRES_URL"):
+    candidate = os.environ.get(database_key, "").strip()
+    if candidate:
+        DATABASE_URL = candidate
+        break
 if DATABASE_URL:
     parsed_database = urlparse(DATABASE_URL)
     if parsed_database.scheme not in ("postgres", "postgresql"):
@@ -127,8 +133,11 @@ if DATABASE_URL:
             "CONN_HEALTH_CHECKS": True,
         }
     }
-elif not DEBUG and not COLLECTING_STATIC:
-    raise ValueError("Set DATABASE_URL to PostgreSQL for production bookings.")
+elif (ON_PLATFORM or not DEBUG) and not COLLECTING_STATIC:
+    raise ValueError(
+        "Set DATABASE_URL to a PostgreSQL connection URL. "
+        "SQLite cannot be used on Vercel or Render."
+    )
 else:
     DATABASES = {
         "default": {

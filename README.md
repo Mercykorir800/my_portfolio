@@ -59,18 +59,20 @@ Glomora needs a running Django app and PostgreSQL. `vercel.json` deploys that ap
 
 ### Vercel
 
-1. Import the Git repository. Vercel detects `manage.py` and serves `config.wsgi.application`.
-2. Add a Postgres integration, or set `DATABASE_URL` to any PostgreSQL URL, including the external URL of the Render database.
-3. Set `DJANGO_DEBUG` to `false` and `DJANGO_SECRET_KEY` to a long random value. Mark both as available during the build so migrations can run.
-4. For a custom domain, add it to `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS` (include `https://`).
-5. Deploy. `.vercel.app` hosts are already allowed.
+The error `unable to open database file` means the app fell back to SQLite. Vercel’s disk is read-only, so that file cannot be created. Add a Postgres database before the next deploy.
+
+1. In the Vercel project, add Postgres (Neon or Vercel Postgres) or paste the external Render `DATABASE_URL`.
+2. Set `DJANGO_SECRET_KEY` to a long random value and `DJANGO_DEBUG` to `false`. Enable them for Production and for the build.
+3. Redeploy. The build runs migrations when `DATABASE_URL`, `POSTGRES_URL`, or `POSTGRES_URL_NON_POOLING` is present.
+4. `.vercel.app` hosts are allowed. For a custom domain, add it to `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS` (include `https://`).
 
 ### Render
 
 1. In the Render dashboard, create a new Blueprint and select this repository. `render.yaml` creates the web service and Postgres database in Frankfurt.
-2. Apply the blueprint. The generated `DJANGO_SECRET_KEY` and internal `DATABASE_URL` are set for you.
-3. After the first successful deploy, open the Shell and run `python manage.py createsuperuser`.
-4. The free web service sleeps when idle. A paid plan can move migrations to a pre-deploy command and can mount a disk at `/var/data` for uploads.
+2. Apply the blueprint. Render creates Postgres, generates `DJANGO_SECRET_KEY`, and sets `DATABASE_URL`.
+3. When prompted, enter the Daraja sandbox key, secret, and passkey. Set `MPESA_CALLBACK_URL` to `https://<your-service>.onrender.com/payments/mpesa/callback/`.
+4. After the first successful deploy, open the Shell and run `python manage.py createsuperuser`.
+5. The free web service sleeps when idle. A paid plan can mount a disk at `/var/data` for admin uploads.
 
 Configure these environment variables with the hosting provider:
 
