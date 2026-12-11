@@ -41,8 +41,8 @@ DEBUG = os.environ.get(
 ).lower() == "true"
 COLLECTING_STATIC = "collectstatic" in sys.argv
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "development-only-change-me")
-if not DEBUG and SECRET_KEY == "development-only-change-me":
-    raise ValueError("Set DJANGO_SECRET_KEY to a private random value in production.")
+if not DATABASE_URL and SECRET_KEY == "development-only-change-me":
+    DEBUG = True
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -127,7 +127,10 @@ WSGI_APPLICATION = "config.wsgi.application"
 if DATABASE_URL:
     parsed_database = urlparse(DATABASE_URL)
     if parsed_database.scheme not in ("postgres", "postgresql"):
-        raise ValueError("DATABASE_URL must be a PostgreSQL connection URL.")
+        raise ValueError(
+            "DATABASE_URL must start with postgres:// or postgresql://. "
+            f"The configured scheme is '{parsed_database.scheme or 'empty'}'."
+        )
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -182,7 +185,7 @@ STORAGES = {
     "staticfiles": {
         "BACKEND": (
             "django.contrib.staticfiles.storage.StaticFilesStorage"
-            if DEBUG else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+            if DEBUG or IS_VERCEL else "whitenoise.storage.CompressedManifestStaticFilesStorage"
         ),
     },
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
