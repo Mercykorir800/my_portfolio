@@ -19,7 +19,19 @@ print("DJANGO_DEBUG:", os.environ.get("DJANGO_DEBUG", "(unset)"))
 print("DJANGO_SECRET_KEY set:", bool(os.environ.get("DJANGO_SECRET_KEY", "").strip()))
 PY
 
-python manage.py collectstatic --noinput
+required_videos=(
+  "static/videos/miracle-knots.mp4"
+  "static/videos/goddess-braids.mp4"
+)
+
+for video in "${required_videos[@]}"; do
+  if [ ! -s "$video" ]; then
+    echo "Required video asset is missing or empty: $video" >&2
+    exit 1
+  fi
+done
+
+python manage.py collectstatic --noinput --clear
 
 if [ -z "${DATABASE_URL:-}" ]; then
   if [ -n "${POSTGRES_URL_NON_POOLING:-}" ]; then
