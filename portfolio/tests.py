@@ -82,17 +82,50 @@ class BookingApiTests(TestCase):
         self.assertEqual(mercy_services.count(), 18)
         self.assertEqual(
             set(Service.objects.filter(is_available=True).values_list("name", flat=True)),
-            {
-                "Selfie Curls",
-                "Sister Locs",
-                "Bonjour Curls",
-                "Kids Hair",
-                "Knotless Braids",
-                "Havana Plus",
-                "Dreadlocks",
-            },
+            set(
+                Service.objects.filter(
+                    business__status="approved",
+                ).values_list("name", flat=True)
+            ),
         )
         self.assertTrue(Service.objects.filter(name="Manicure", business__isnull=True).exists())
+
+    def test_hair_service_photos_match_their_style_names(self):
+        expected_images = {
+            "Knotless Braids": "/static/images/work/knotless-braids.jpg",
+            "Selfie Curls": "/static/images/work/selfie-curls.jpg",
+            "Sister Locs": "/static/images/work/sister-locs.jpg",
+            "Havana Plus": "/static/images/work/bonjour-curls.jpg",
+            "Bonjour Curls": "/static/images/work/bonjour-curls-user.jpeg",
+            "Kids Hair": "/static/images/work/kids-hair.jpg",
+            "Dreadlocks": "/static/images/work/dreadlocks.jpg",
+        }
+        for name, image_url in expected_images.items():
+            service = Service.objects.get(name=name)
+            self.assertEqual(service.images.first().image_url, image_url)
+
+    def test_unverified_hair_services_do_not_show_mismatched_photos(self):
+        unverified_names = {
+            "Sasha Locs",
+            "Coco Twists",
+            "Cute Curls",
+            "Goddess Braids",
+            "Miracle Knots",
+            "Wash and Blow Dry",
+            "Twist Retouch",
+            "Wig Installation",
+            "Box Braids",
+        }
+        for name in unverified_names:
+            self.assertFalse(Service.objects.get(name=name).images.exists())
+
+    def test_miracle_knots_and_havana_plus_have_videos(self):
+        expected_videos = {
+            "Miracle Knots": "/static/videos/miracle-knots.mp4",
+            "Havana Plus": "/static/videos/havana-curls.mp4",
+        }
+        for name, video_url in expected_videos.items():
+            self.assertEqual(Service.objects.get(name=name).images.first().video_url, video_url)
 
     def test_marketplace_pages_and_provider_booking_render(self):
         response = self.client.get("/")
@@ -369,6 +402,93 @@ class BookingApiTests(TestCase):
         self.assertEqual(professional.status_code, 302)
         business = BusinessProfile.objects.get(owner__username="new-professional")
         self.assertEqual(business.status, BusinessProfile.Status.PENDING)
+
+    @override_settings(MPESA={
+        "consumer_key": "test-key",
+        "consumer_secret": "test-secret",
+        "passkey": "test-passkey",
+        "shortcode": "174379",
+        "callback_url": "https://example.com/payments/mpesa/callback/",
+        "base_url": "https://sandbox.safaricom.co.ke",
+    })
+    @patch("portfolio.platform_views.mpesa.stk_push")
+    def test_checkout_sends_stk_push_and_stays_unpaid_until_callback(self, stk_push):
+        stk_push.return_value = {
+            "MerchantRequestID": "merchant-1",
+            "CheckoutRequestID": "ws_CO_test",
+            "ResponseCode": "0",
+            "CustomerMessage": "Success. Request accepted for processing",
+        }
+        user = get_user_model().objects.create_user(
+            username="mpesa-customer",
+            password="secure-test-password",
+        )
+        AccountProfile.objects.create(user=user, role=AccountProfile.Role.CUSTOMER, phone="0712345678")
+        category = ServiceCategory.objects.get(name="Beauty Products & Accessories")
+        product = Product.objects.create(
+            business=self.service.business,
+            category=category,
+            name="Test satin bonnet",
+            slug="test-satin-bonnet",
+            price=650,
+            stock_quantity=4,
+        )
+        client = Client()
+        client.force_login(user)
+        client.post(f"/cart/add/{product.pk}/", {"quantity": 1})
+        response = client.post("/checkout/", {"phone": "0712345678", "delivery_address": "Westlands"})
+        self.assertEqual(response.status_code, 200)
+        order = Order.objects.get(customer=user)
+        self.assertEqual(order.payment_status, Order.PaymentStatus.PENDING)
+        self.assertEqual(order.mpesa_checkout_request_id, "ws_CO_test")
+        self.assertEqual(stk_push.call_args.kwargs["phone"], "254712345678")
+        self.assertEqual(stk_push.call_args.kwargs["amount"], 650)
+        self.assertEqual(Product.objects.get(pk=product.pk).stock_quantity, 4)
+        self.assertContains(response, "Enter your M-Pesa PIN")
+
+        paid = client.post(
+            "/payments/mpesa/callback/",
+            data=json.dumps({
+                "Body": {
+                    "stkCallback": {
+                        "CheckoutRequestID": "ws_CO_test",
+                        "ResultCode": 0,
+                        "ResultDesc": "The service request is processed successfully.",
+                        "CallbackMetadata": {"Item": [{"Name": "MpesaReceiptNumber", "Value": "NLJ7RT61SV"}]},
+                    }
+                }
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(paid.status_code, 200)
+        order.refresh_from_db()
+        self.assertEqual(order.payment_status, Order.PaymentStatus.PAID)
+        self.assertEqual(order.mpesa_receipt, "NLJ7RT61SV")
+        self.assertEqual(Product.objects.get(pk=product.pk).stock_quantity, 4)
+
+        declined = Order.objects.create(
+            customer=user,
+            total_price=100,
+            payment_status=Order.PaymentStatus.PENDING,
+            status=Order.Status.AWAITING_PAYMENT,
+            mpesa_checkout_request_id="ws_CO_declined",
+        )
+        client.post(
+            "/payments/mpesa/callback/",
+            data=json.dumps({
+                "Body": {
+                    "stkCallback": {
+                        "CheckoutRequestID": "ws_CO_declined",
+                        "ResultCode": 1032,
+                        "ResultDesc": "Request cancelled by user",
+                    }
+                }
+            }),
+            content_type="application/json",
+        )
+        declined.refresh_from_db()
+        self.assertEqual(declined.payment_status, Order.PaymentStatus.FAILED)
+        self.assertNotEqual(declined.status, Order.Status.PAID)
 
 
 @skipUnless(connection.vendor == "postgresql", "PostgreSQL row-lock concurrency test")

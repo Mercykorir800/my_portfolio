@@ -5,7 +5,13 @@
 <section class="page-hero compact-hero"><div class="container"><p class="eyebrow"><span></span> YOUR NEXT FEEL-GOOD MOMENT</p><h1>Request an <em>appointment.</em></h1><p>Choose an available time with {{ service.business.name }}. The professional will confirm your request.</p></div></section>
 <section class="section-block"><div class="container booking-layout" id="bookingApp" data-service-id="{{ service.pk }}">
     <div class="booking-service-card">
-        {% with photo=service.images.first %}<div class="booking-service-image" {% if photo.image %}style="background-image:url('{{ photo.image.url }}')"{% elif photo.image_url %}style="background-image:url('{{ photo.image_url }}')"{% endif %}></div>{% endwith %}
+        {% with photo=service.images.first %}
+        <div class="booking-service-image" {% if photo.image %}style="background-image:url('{{ photo.image.url }}')"{% elif photo.image_url %}style="background-image:url('{{ photo.image_url }}')"{% endif %}>
+            {% if not photo.image and not photo.image_url and not photo.video_url %}
+            {% include "glomora/_creative_placeholder.html" with kind="service" label=service.name eyebrow=service.category.name icon=service.category.icon|default:'bi-stars' %}
+            {% endif %}
+        </div>
+        {% endwith %}
         <p class="eyebrow"><span></span> {{ service.category.name }}</p><h2>{{ service.name }}</h2><p>{{ service.description|default:"Contact this professional to learn more about the service." }}</p>
         <div class="detail-facts"><div><small>PRICE</small><strong>{% if service.is_price_configured %}{{ service.display_price }}{% else %}Contact provider{% endif %}</strong></div><div><small>DURATION</small><strong>{% if service.is_duration_configured %}{{ service.duration_minutes }} min{% else %}Ask provider{% endif %}</strong></div></div>
         <p class="booking-provider"><strong>{{ service.business.name }}</strong>{% if service.business.address %}<br>{{ service.business.address }}{% else %}<br>Location to be confirmed by provider{% endif %}</p>

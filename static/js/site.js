@@ -115,13 +115,15 @@ function renderServiceCatalogue() {
     catalogue.replaceChildren();
     serviceCache.forEach((service, index) => {
         const image = service.images.find((item) => safeImageUrl(item.url));
+        const video = service.images.find((item) => safeImageUrl(item.video));
         const imageUrl = image ? safeImageUrl(image.url) : '';
+        const videoUrl = video ? safeImageUrl(video.video) : '';
         const column = document.createElement('div');
         column.className = 'col-md-6 col-lg-4';
         column.innerHTML = `
             <article class="service-card">
                 <div class="service-image">
-                    ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(image.alt)}${image.is_inspiration ? ' — inspiration' : ''}" loading="lazy">` : '<div class="service-image-placeholder"><i class="bi bi-stars"></i></div>'}
+                    ${videoUrl ? `<video src="${escapeHtml(videoUrl)}" muted autoplay loop playsinline preload="metadata" aria-label="${escapeHtml(video.alt)}"></video>` : imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(image.alt)}${image.is_inspiration ? ' — inspiration' : ''}" loading="lazy">` : '<div class="service-image-placeholder"><i class="bi bi-stars"></i></div>'}
                     <span class="service-number">${String(index + 1).padStart(2, '0')}</span>
                 </div>
                 <div class="service-info">

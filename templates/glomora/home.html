@@ -46,10 +46,14 @@
                 <article class="service-card">
                     {% with photo=service.images.first %}
                     <div class="service-photo">
-                        {% if photo.image %}
+                        {% if photo.video_url %}
+                        <video src="{{ photo.video_url }}" muted autoplay loop playsinline preload="metadata" aria-label="{{ photo.alt_text|default:service.name }}"></video>
+                        {% elif photo.image %}
                         <img src="{{ photo.image.url }}" alt="{{ photo.alt_text|default:service.name }}" loading="lazy">
                         {% elif photo.image_url %}
                         <img src="{{ photo.image_url }}" alt="{{ photo.alt_text|default:service.name }}" loading="lazy">
+                        {% else %}
+                        {% include "glomora/_creative_placeholder.html" with kind="service" label=service.name eyebrow=service.category.name icon=service.category.icon|default:'bi-stars' %}
                         {% endif %}
                         <span class="service-badge">{{ service.category.name }}</span>
                         {% if service.is_price_configured %}
@@ -87,7 +91,7 @@
 <section class="section-block">
     <div class="container">
         <div class="section-heading"><div><p class="eyebrow"><span></span> FROM LOCAL SELLERS</p><h2>Little things to <em>love</em></h2></div><a class="text-link" href="{% url 'shop' %}">Visit the shop <i class="bi bi-arrow-right"></i></a></div>
-        <div class="row g-4">{% for product in shop_products %}<div class="col-sm-6 col-lg-3"><article class="listing-card product-card"><div class="listing-photo" {% if product.image %}style="background-image:url('{{ product.image.url }}')"{% elif product.image_url %}style="background-image:url('{{ product.image_url }}')"{% endif %}></div><div class="listing-content"><small>{{ product.business.name }}</small><h3>{{ product.name }}</h3><div class="listing-meta"><strong>KSh {{ product.price|floatformat:0|intcomma }}</strong><span>{{ product.stock_quantity }} in stock</span></div><form class="add-cart-form" method="post" action="{% url 'add-to-cart' product.pk %}">{% csrf_token %}<input class="form-control" type="number" name="quantity" value="1" min="1" max="20" aria-label="Quantity"><button class="btn btn-glomora rounded-pill" type="submit">Add to bag</button></form></div></article></div>{% endfor %}</div>
+        <div class="row g-4">{% for product in shop_products %}<div class="col-sm-6 col-lg-3"><article class="listing-card product-card"><div class="listing-photo" {% if product.image %}style="background-image:url('{{ product.image.url }}')"{% elif product.image_url %}style="background-image:url('{{ product.image_url }}')"{% endif %}>{% if not product.image and not product.image_url %}{% include "glomora/_creative_placeholder.html" with kind="product" label=product.name eyebrow=product.category.name icon='bi-bag-heart' %}{% endif %}</div><div class="listing-content"><small>{{ product.business.name }}</small><h3>{{ product.name }}</h3><div class="listing-meta"><strong>KSh {{ product.price|floatformat:0|intcomma }}</strong><span>{{ product.stock_quantity }} in stock</span></div><form class="add-cart-form" method="post" action="{% url 'add-to-cart' product.pk %}">{% csrf_token %}<input class="form-control" type="number" name="quantity" value="1" min="1" max="20" aria-label="Quantity"><button class="btn btn-glomora rounded-pill" type="submit">Add to bag</button></form></div></article></div>{% endfor %}</div>
     </div>
 </section>
 {% endif %}
@@ -106,7 +110,7 @@
             {% for professional in featured_professionals %}
             <div class="col-md-6 col-lg-4">
                 <a class="professional-card" href="{% url 'professional-detail' professional.slug %}">
-                    <div class="professional-photo" {% if professional.logo %}style="background-image:url('{{ professional.logo.url }}')"{% elif professional.image_url %}style="background-image:url('{{ professional.image_url }}')"{% endif %}><span>{{ professional.get_business_type_display }}</span></div>
+                    <div class="professional-photo" {% if professional.logo %}style="background-image:url('{{ professional.logo.url }}')"{% elif professional.image_url %}style="background-image:url('{{ professional.image_url }}')"{% endif %}>{% if not professional.logo and not professional.image_url %}{% include "glomora/_creative_placeholder.html" with kind="professional" label=professional.name eyebrow=professional.get_business_type_display icon='bi-person-hearts' %}{% endif %}<span>{{ professional.get_business_type_display }}</span></div>
                     <div class="professional-info"><h3>{{ professional.name }}</h3><p>{{ professional.description|default:"A local professional ready to welcome you."|truncatewords:18 }}</p><span>View profile <i class="bi bi-arrow-right"></i></span></div>
                 </a>
             </div>

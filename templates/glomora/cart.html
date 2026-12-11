@@ -5,10 +5,10 @@
 <section class="page-hero compact-hero"><div class="container"><p class="eyebrow"><span></span> YOUR LOCAL FINDS</p><h1>Your <em>bag</em></h1></div></section>
 <section class="section-block"><div class="container cart-layout">
     <div class="cart-items">{% for item in cart_items %}<article class="cart-item">
-        <div class="cart-thumb" {% if item.product.image %}style="background-image:url('{{ item.product.image.url }}')"{% elif item.product.image_url %}style="background-image:url('{{ item.product.image_url }}')"{% endif %}></div>
+        <div class="cart-thumb" {% if item.product.image %}style="background-image:url('{{ item.product.image.url }}')"{% elif item.product.image_url %}style="background-image:url('{{ item.product.image_url }}')"{% endif %}>{% if not item.product.image and not item.product.image_url %}{% include "glomora/_creative_placeholder.html" with kind="product" label=item.product.name eyebrow=item.product.category.name icon='bi-bag-heart' %}{% endif %}</div>
         <div class="cart-item-info"><h2>{{ item.product.name }}</h2><p>{{ item.product.business.name }} · Quantity {{ item.quantity }}</p><strong>KSh {{ item.product.price|floatformat:0|intcomma }} each</strong></div>
         <form method="post" action="{% url 'remove-from-cart' item.product.pk %}">{% csrf_token %}<button class="btn btn-link text-danger" type="submit">Remove</button></form>
     </article>{% empty %}<div class="empty-note">Your bag is waiting for something lovely. <a href="{% url 'shop' %}">Explore the shop</a>.</div>{% endfor %}</div>
-    <aside class="cart-summary"><h2>Order summary</h2><div class="summary-row"><span>Subtotal</span><strong>KSh {{ total|floatformat:0|intcomma }}</strong></div><p>Delivery arrangements are confirmed with the seller. Payment is not yet available through Glomora.</p>{% if cart_items %}<a class="btn btn-glomora rounded-pill w-100" href="{% url 'checkout' %}">Continue to checkout</a>{% endif %}</aside>
+    <aside class="cart-summary"><h2>Order summary</h2><div class="summary-row"><span>Subtotal</span><strong>KSh {{ total|floatformat:0|intcomma }}</strong></div><p>{% if mpesa_ready %}Delivery is confirmed with the seller. Checkout sends an M-Pesa prompt for this total.{% else %}Delivery arrangements are confirmed with the seller. Payment is not yet available through Glomora.{% endif %}</p>{% if cart_items %}<a class="btn btn-glomora rounded-pill w-100" href="{% url 'checkout' %}">Continue to checkout</a>{% endif %}</aside>
 </div></section>
 {% endblock %}

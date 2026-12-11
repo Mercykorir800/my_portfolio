@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 
 from django.contrib import messages
@@ -9,6 +10,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Case, IntegerField, Q, Value, When
 from django.http import HttpResponseForbidden, JsonResponse
+from django.views.decorators.csrf import csrf_exempt
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.utils import timezone
@@ -26,6 +28,7 @@ from .forms import (
     ServiceForm,
     WorkingHoursForm,
 )
+from . import mpesa
 from .availability import available_slots, parse_requested_datetime
 from .models import (
     AccountProfile,
@@ -767,6 +770,7 @@ def cart(request):
     return render(request, "glomora/cart.html", {
         "cart_items": items,
         "total": sum(item["product"].price * item["quantity"] for item in items),
+        "mpesa_ready": mpesa.configured(),
     })
 
 
@@ -802,40 +806,110 @@ def checkout(request):
         ):
             messages.error(request, "A cart quantity exceeds the seller's current stock. Update your cart.")
         elif form.is_valid():
-            with transaction.atomic():
-                order = Order.objects.create(
-                    customer=request.user,
-                    status=Order.Status.CHECKOUT_STARTED,
-                    payment_status=Order.PaymentStatus.NOT_CONFIGURED,
-                    total_price=total,
-                    contact_phone=form.cleaned_data["phone"],
-                    delivery_address=form.cleaned_data["delivery_address"],
-                )
-                OrderItem.objects.bulk_create([
-                    OrderItem(
-                        order=order,
-                        product=item["product"],
-                        product_name=item["product"].name,
-                        unit_price=item["product"].price,
-                        quantity=item["quantity"],
+            if mpesa.configured():
+                try:
+                    payer_phone = mpesa.normalize_msisdn(form.cleaned_data["phone"])
+                except mpesa.MpesaError as exc:
+                    form.add_error("phone", str(exc))
+                    payer_phone = ""
+            else:
+                payer_phone = form.cleaned_data["phone"]
+            if form.is_valid():
+                with transaction.atomic():
+                    order = Order.objects.create(
+                        customer=request.user,
+                        status=Order.Status.AWAITING_PAYMENT if mpesa.configured() else Order.Status.CHECKOUT_STARTED,
+                        payment_status=Order.PaymentStatus.PENDING if mpesa.configured() else Order.PaymentStatus.NOT_CONFIGURED,
+                        total_price=total,
+                        contact_phone=form.cleaned_data["phone"],
+                        delivery_address=form.cleaned_data["delivery_address"],
                     )
-                    for item in cart_items
-                ])
-            request.session["market_cart"] = {}
-            messages.warning(
-                request,
-                "Checkout request saved. No payment was taken; Glomora's payment gateway is not connected yet.",
-            )
-            return render(request, "glomora/checkout.html", {
-                "order": order,
-                "cart_items": [],
-                "total": total,
-                "payment_demo": True,
-                "form": form,
-            })
+                    OrderItem.objects.bulk_create([
+                        OrderItem(
+                            order=order,
+                            product=item["product"],
+                            product_name=item["product"].name,
+                            unit_price=item["product"].price,
+                            quantity=item["quantity"],
+                        )
+                        for item in cart_items
+                    ])
+                if mpesa.configured():
+                    try:
+                        prompt = mpesa.stk_push(
+                            phone=payer_phone,
+                            amount=total,
+                            reference=order.reference,
+                            callback_url=mpesa.callback_url_for(request),
+                        )
+                    except mpesa.MpesaError as exc:
+                        order.payment_status = Order.PaymentStatus.FAILED
+                        order.status = Order.Status.CHECKOUT_STARTED
+                        order.mpesa_result_desc = str(exc)[:255]
+                        order.save(update_fields=["payment_status", "status", "mpesa_result_desc"])
+                        messages.error(request, str(exc))
+                    else:
+                        order.mpesa_merchant_request_id = prompt.get("MerchantRequestID", "")[:64]
+                        order.mpesa_checkout_request_id = prompt.get("CheckoutRequestID", "")[:64]
+                        order.mpesa_result_desc = prompt.get("CustomerMessage", "")[:255]
+                        order.save(update_fields=[
+                            "mpesa_merchant_request_id", "mpesa_checkout_request_id", "mpesa_result_desc",
+                        ])
+                        request.session["market_cart"] = {}
+                        messages.info(request, "Check your phone and enter your M-Pesa PIN to approve the payment.")
+                else:
+                    request.session["market_cart"] = {}
+                    messages.warning(
+                        request,
+                        "Checkout request saved. No payment was taken; Glomora's payment gateway is not connected yet.",
+                    )
+                return render(request, "glomora/checkout.html", {
+                    "order": order,
+                    "cart_items": [],
+                    "total": total,
+                    "form": form,
+                })
     return render(request, "glomora/checkout.html", {
         "cart_items": cart_items,
         "total": total,
-        "payment_demo": False,
+        "mpesa_ready": mpesa.configured(),
         "form": form,
     })
+
+
+@login_required
+def mpesa_order_status(request, pk):
+    if _user_role(request.user) != AccountProfile.Role.CUSTOMER:
+        return HttpResponseForbidden("Customer accounts only.")
+    order = get_object_or_404(Order, pk=pk, customer=request.user)
+    if order.payment_status == Order.PaymentStatus.PENDING and order.mpesa_checkout_request_id:
+        try:
+            payload = mpesa.query_stk(order.mpesa_checkout_request_id)
+            code, description, receipt = mpesa.result_from_payload(payload)
+            mpesa.record_result(order, code, description, receipt)
+            order.refresh_from_db()
+        except mpesa.MpesaError:
+            pass
+    return JsonResponse({
+        "payment_status": order.payment_status,
+        "status": order.status,
+        "receipt": order.mpesa_receipt,
+        "detail": order.mpesa_result_desc,
+    })
+
+
+@csrf_exempt
+@require_POST
+def mpesa_callback(request):
+    try:
+        payload = json.loads(request.body.decode() or "{}")
+    except json.JSONDecodeError:
+        return JsonResponse({"ResultCode": 1, "ResultDesc": "Invalid payload."}, status=400)
+    callback = payload.get("Body", {}).get("stkCallback", {})
+    checkout_id = callback.get("CheckoutRequestID", "")
+    order = Order.objects.filter(mpesa_checkout_request_id=checkout_id).first() if checkout_id else None
+    if order is None:
+        return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted."})
+    code, description, receipt = mpesa.result_from_payload(payload)
+    mpesa.record_result(order, code, description, receipt)
+    return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted."})

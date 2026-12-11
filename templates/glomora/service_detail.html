@@ -2,7 +2,19 @@
 {% block title %}{{ service.name }} | Glomora{% endblock %}
 {% block content %}
 <section class="section-block"><div class="container detail-grid">
-    <div class="detail-visual" {% with photo=service.images.first %}{% if photo.image %}style="background-image:url('{{ photo.image.url }}')"{% elif photo.image_url %}style="background-image:url('{{ photo.image_url }}')"{% endif %}{% endwith %}></div>
+    {% with photo=service.images.first %}
+    <div class="detail-visual">
+        {% if photo.video_url %}
+        <video src="{{ photo.video_url }}" muted autoplay loop playsinline preload="metadata" aria-label="{{ photo.alt_text|default:service.name }}"></video>
+        {% elif photo.image %}
+        <img src="{{ photo.image.url }}" alt="{{ photo.alt_text|default:service.name }}">
+        {% elif photo.image_url %}
+        <img src="{{ photo.image_url }}" alt="{{ photo.alt_text|default:service.name }}">
+        {% else %}
+        {% include "glomora/_creative_placeholder.html" with kind="service" label=service.name eyebrow=service.category.name icon=service.category.icon|default:'bi-stars' %}
+        {% endif %}
+    </div>
+    {% endwith %}
     <div class="detail-copy"><p class="eyebrow"><span></span> {{ service.category.name }}</p><h1>{{ service.name }}</h1><p class="detail-provider">By <a href="{% url 'professional-detail' service.business.slug %}">{{ service.business.name }}</a></p>
         <p>{{ service.description|default:"Contact the professional for more details about this service."|linebreaksbr }}</p>
         <div class="detail-facts"><div><small>PRICE</small><strong>{% if service.is_price_configured %}{{ service.display_price }}{% else %}Contact for price{% endif %}</strong></div><div><small>ESTIMATED TIME</small><strong>{% if service.is_duration_configured %}{{ service.duration_minutes }} minutes{% else %}Ask provider{% endif %}</strong></div></div>

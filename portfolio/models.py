@@ -212,6 +212,7 @@ class ServiceImage(models.Model):
     service = models.ForeignKey(Service, related_name="images", on_delete=models.CASCADE)
     image = models.ImageField(upload_to="gallery/", blank=True)
     image_url = models.URLField(blank=True)
+    video_url = models.URLField(blank=True)
     alt_text = models.CharField(max_length=180, blank=True)
     is_inspiration = models.BooleanField(
         default=True, help_text="Mark false only for Mercy's own completed work."
@@ -467,6 +468,10 @@ class Order(models.Model):
     total_price = models.PositiveIntegerField(default=0)
     contact_phone = models.CharField(max_length=24, blank=True)
     delivery_address = models.CharField(max_length=240, blank=True)
+    mpesa_merchant_request_id = models.CharField(max_length=64, blank=True)
+    mpesa_checkout_request_id = models.CharField(max_length=64, blank=True)
+    mpesa_receipt = models.CharField(max_length=32, blank=True)
+    mpesa_result_desc = models.CharField(max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

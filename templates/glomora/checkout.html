@@ -2,19 +2,48 @@
 {% load humanize %}
 {% block title %}Checkout | Glomora{% endblock %}
 {% block content %}
-<section class="page-hero compact-hero"><div class="container"><p class="eyebrow"><span></span> A QUICK CHECK-IN</p><h1>{% if order %}Request received{% else %}Your <em>checkout</em>{% endif %}</h1></div></section>
+<section class="page-hero compact-hero"><div class="container"><p class="eyebrow"><span></span> A QUICK CHECK-IN</p><h1>{% if order.payment_status == "paid" %}Payment received{% elif order.payment_status == "pending" %}Approve on your phone{% elif order %}Request received{% else %}Your <em>checkout</em>{% endif %}</h1></div></section>
 <section class="section-block"><div class="container checkout-layout">
-    {% if order %}
+    {% if order.payment_status == "paid" %}
+    <div class="checkout-confirmation"><div class="confirmation-icon"><i class="bi bi-check2"></i></div><h2>M-Pesa payment received</h2><p>Reference <strong>{{ order.reference }}</strong>. Receipt <strong>{{ order.mpesa_receipt|default:"pending confirmation" }}</strong>.</p><a class="btn btn-outline-glomora rounded-pill" href="{% url 'customer-dashboard' %}">View my orders</a></div>
+    {% elif order.payment_status == "pending" %}
+    <div class="checkout-confirmation" id="mpesaWait" data-status-url="{% url 'mpesa-order-status' order.pk %}"><div class="confirmation-icon"><i class="bi bi-phone"></i></div><h2>Enter your M-Pesa PIN</h2><p id="mpesaDetail">Reference <strong>{{ order.reference }}</strong>. {{ order.mpesa_result_desc|default:"A payment prompt has been sent to your phone." }}</p><a class="btn btn-outline-glomora rounded-pill" href="{% url 'customer-dashboard' %}">View my orders</a></div>
+    {% elif order.payment_status == "failed" %}
+    <div class="checkout-confirmation"><div class="confirmation-icon"><i class="bi bi-exclamation-circle"></i></div><h2>Payment was not completed</h2><p>Reference <strong>{{ order.reference }}</strong>. {{ order.mpesa_result_desc|default:"M-Pesa did not confirm this payment." }} No payment was taken.</p><a class="btn btn-outline-glomora rounded-pill" href="{% url 'checkout' %}">Try again</a></div>
+    {% elif order %}
     <div class="checkout-confirmation"><div class="confirmation-icon"><i class="bi bi-check2"></i></div><h2>Your request is saved</h2><p>Reference <strong>{{ order.reference }}</strong>. No payment was taken and the order is not marked paid. Glomora's payment gateway is not connected yet.</p><a class="btn btn-outline-glomora rounded-pill" href="{% url 'shop' %}">Back to the shop</a></div>
     {% elif cart_items %}
-    <form class="checkout-form" method="post">{% csrf_token %}<h2>Delivery details</h2><p>Share a contact number and delivery address for the seller to confirm. Checkout is currently a request only; no payment is taken.</p>
-        <label class="form-label" for="{{ form.phone.id_for_label }}">Contact phone</label>{{ form.phone }}{% if form.phone.errors %}<div class="field-error">{{ form.phone.errors|join:", " }}</div>{% endif %}
+    <form class="checkout-form" method="post">{% csrf_token %}<h2>Delivery details</h2><p>{% if mpesa_ready %}Enter the Safaricom number that should receive the M-Pesa prompt.{% else %}Share a contact number and delivery address for the seller to confirm. Checkout is currently a request only; no payment is taken.{% endif %}</p>
+        <label class="form-label" for="{{ form.phone.id_for_label }}">M-Pesa phone</label>{{ form.phone }}{% if form.phone.errors %}<div class="field-error">{{ form.phone.errors|join:", " }}</div>{% endif %}
         <label class="form-label mt-3" for="{{ form.delivery_address.id_for_label }}">Delivery address</label>{{ form.delivery_address }}{% if form.delivery_address.errors %}<div class="field-error">{{ form.delivery_address.errors|join:", " }}</div>{% endif %}
-        <button class="btn btn-glomora rounded-pill mt-4" type="submit">Submit order request</button>
+        <button class="btn btn-glomora rounded-pill mt-4" type="submit">{% if mpesa_ready %}Pay with M-Pesa{% else %}Submit order request{% endif %}</button>
     </form>
-    <aside class="cart-summary"><h2>Order summary</h2>{% for item in cart_items %}<div class="summary-row"><span>{{ item.product.name }} × {{ item.quantity }}</span><strong>KSh {{ item.product.price|floatformat:0|intcomma }} each</strong></div>{% endfor %}<div class="summary-row total-row"><span>Total</span><strong>KSh {{ total|floatformat:0|intcomma }}</strong></div><p>Payment: not available yet. This order will remain unpaid.</p></aside>
+    <aside class="cart-summary"><h2>Order summary</h2>{% for item in cart_items %}<div class="summary-row"><span>{{ item.product.name }} × {{ item.quantity }}</span><strong>KSh {{ item.product.price|floatformat:0|intcomma }} each</strong></div>{% endfor %}<div class="summary-row total-row"><span>Total</span><strong>KSh {{ total|floatformat:0|intcomma }}</strong></div><p>{% if mpesa_ready %}You will confirm this amount on your phone. The order is paid only after M-Pesa confirms it.{% else %}Payment: not available yet. This order will remain unpaid.{% endif %}</p></aside>
     {% else %}
     <div class="empty-note">Your bag is empty. <a href="{% url 'shop' %}">Browse the shop</a>.</div>
     {% endif %}
 </div></section>
+{% endblock %}
+{% block scripts %}
+<script>
+const wait = document.getElementById("mpesaWait");
+if (wait) {
+    const detail = document.getElementById("mpesaDetail");
+    let attempts = 0;
+    const timer = setInterval(async () => {
+        attempts += 1;
+        try {
+            const response = await fetch(wait.dataset.statusUrl, {headers: {"Accept": "application/json"}});
+            const payload = await response.json();
+            if (payload.detail) detail.textContent = payload.detail;
+            if (payload.payment_status === "paid" || payload.payment_status === "failed" || attempts > 40) {
+                clearInterval(timer);
+                window.location.reload();
+            }
+        } catch (error) {
+            if (attempts > 40) clearInterval(timer);
+        }
+    }, 3000);
+}
+</script>
 {% endblock %}

@@ -61,9 +61,10 @@ def _service_data(service):
     images = []
     for image in service.images.all():
         src = image.image.url if image.image else image.image_url
-        if src:
+        if src or image.video_url:
             images.append({
                 "url": src,
+                "video": image.video_url,
                 "alt": image.alt_text or service.name,
                 "is_inspiration": image.is_inspiration,
             })

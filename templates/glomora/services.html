@@ -52,10 +52,14 @@
         <div class="col-sm-6 col-lg-4"><article class="service-card">
             {% with photo=service.images.first %}
             <div class="service-photo">
-                {% if photo.image %}
+                {% if photo.video_url %}
+                <video src="{{ photo.video_url }}" muted autoplay loop playsinline preload="metadata" aria-label="{{ photo.alt_text|default:service.name }}"></video>
+                {% elif photo.image %}
                 <img src="{{ photo.image.url }}" alt="{{ photo.alt_text|default:service.name }}" loading="lazy">
                 {% elif photo.image_url %}
                 <img src="{{ photo.image_url }}" alt="{{ photo.alt_text|default:service.name }}" loading="lazy">
+                {% else %}
+                {% include "glomora/_creative_placeholder.html" with kind="service" label=service.name eyebrow=service.category.name icon=service.category.icon|default:'bi-stars' %}
                 {% endif %}
                 <span class="service-badge">{{ service.category.name }}</span>
                 {% if service.is_price_configured %}

@@ -5,6 +5,23 @@ from urllib.parse import unquote, urlparse
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def _load_local_env(path):
+    if "test" in sys.argv or not path.is_file():
+        return
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+_load_local_env(BASE_DIR / ".env")
 DEBUG = os.environ.get("DJANGO_DEBUG", "true").lower() == "true"
 IS_VERCEL = os.environ.get("VERCEL") == "1"
 COLLECTING_STATIC = "collectstatic" in sys.argv
@@ -157,6 +174,15 @@ SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
+
+MPESA = {
+    "consumer_key": os.environ.get("MPESA_CONSUMER_KEY", ""),
+    "consumer_secret": os.environ.get("MPESA_CONSUMER_SECRET", ""),
+    "passkey": os.environ.get("MPESA_PASSKEY", ""),
+    "shortcode": os.environ.get("MPESA_SHORTCODE", "174379"),
+    "callback_url": os.environ.get("MPESA_CALLBACK_URL", ""),
+    "base_url": os.environ.get("MPESA_BASE_URL", "https://sandbox.safaricom.co.ke").rstrip("/"),
+}
 
 BUSINESS_CONFIG = {
     "whatsapp_number": os.environ.get("BUSINESS_WHATSAPP_NUMBER", ""),

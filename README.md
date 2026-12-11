@@ -49,7 +49,7 @@ Customers can request appointments as guests or while signed in. To view linked 
 
 ## Orders and payment status
 
-The shop currently accepts **order requests only**. Checkout stores an unpaid order with `not_configured` payment status. It does not collect card details, take payment, mark orders paid or reduce product stock. A real payment gateway, webhook verification, refund handling and inventory reservation must be implemented before enabling paid purchases. This is intentionally explicit rather than showing a false payment-success state.
+When `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET` and `MPESA_PASSKEY` are set, checkout sends a Daraja STK push to the customer's Safaricom number. The order stays unpaid until Safaricom reports result code `0`, either through `/payments/mpesa/callback/` or through the status check on the checkout page. Stock is not reduced. Without those variables, checkout still saves an unpaid order request and does not claim that payment succeeded. Use the sandbox base URL, shortcode `174379`, and a sandbox test number such as `254708374149` until the app is approved for live payments. Set `MPESA_CALLBACK_URL` to a public `https` address so Safaricom can reach the callback after deployment.
 
 ## Deployment
 

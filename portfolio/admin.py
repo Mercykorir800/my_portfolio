@@ -204,8 +204,11 @@ class ProductAdmin(admin.ModelAdmin):
 class OrderAdmin(admin.ModelAdmin):
     list_display = ("reference", "customer", "status", "payment_status", "total_price", "created_at")
     list_filter = ("status", "payment_status", "created_at")
-    search_fields = ("reference", "customer__username", "customer__email")
-    readonly_fields = ("reference", "status", "payment_status", "created_at")
+    search_fields = ("reference", "customer__username", "customer__email", "mpesa_receipt")
+    readonly_fields = (
+        "reference", "status", "payment_status", "created_at",
+        "mpesa_merchant_request_id", "mpesa_checkout_request_id", "mpesa_receipt", "mpesa_result_desc",
+    )
 
 
 @admin.register(OrderItem, site=admin_site)
